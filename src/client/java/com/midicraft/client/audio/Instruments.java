@@ -120,6 +120,22 @@ public final class Instruments {
         return mcToSoundPath(gmToMc(program));
     }
 
+    /**
+     * The MIDI note a note-block sound plays at its natural speed. Minecraft records the instruments
+     * in different octaves (bass two below the harp, bells two above...), so a note's pitch has to be
+     * worked out from the instrument's own starting note, not the harp's F#4 (66).
+     */
+    public static int referenceNote(String soundEventId) {
+        String s = soundEventId.substring(soundEventId.lastIndexOf('.') + 1);
+        return switch (s) {
+            case "bass", "didgeridoo"           -> 42; // F#2
+            case "guitar"                       -> 54; // F#3
+            case "flute", "cow_bell"            -> 78; // F#5
+            case "bell", "chime", "xylophone"   -> 90; // F#6
+            default                             -> 66; // harp, pling, banjo, bit, iron xylophone: F#4
+        };
+    }
+
     /** Index into NAMES (same order as the server's McInstrument), or -1. */
     public static int indexOf(String inst) {
         for (int i = 0; i < NAMES.length; i++) if (NAMES[i].equals(inst)) return i;

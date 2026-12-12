@@ -106,23 +106,23 @@ public class ClientSongPlayer {
 
             ParsedNote note = notes.get(i);
             long targetMs = note.tickMs() - offsetMs;
-            // Use startWallMs (updated on each resume) + pausedElapsedMs for correct timing
-            long now = System.currentTimeMillis() - startWallMs + pausedElapsedMs;
-            long sleepMs = targetMs - now;
-            if (sleepMs > 0) {
-                try { Thread.sleep(sleepMs); } catch (InterruptedException e) { return; }
+            // Wait for the note's time in short steps, so a pause during the wait is noticed and the
+            // time reference (moved on resume) is re-read.
+            while (true) {
+                if (stopped.get()) return;
+                if (paused.get()) {
+                    try { Thread.sleep(10); } catch (InterruptedException e) { return; }
+                    continue;
+                }
+                long now = System.currentTimeMillis() - startWallMs + pausedElapsedMs;
+                long wait = targetMs - now;
+                if (wait <= 0) break;
+                try { Thread.sleep(Math.min(wait, 20)); } catch (InterruptedException e) { return; }
             }
-            if (stopped.get()) return;
-
-            // Capture the wall time when we schedule this note
-            final long scheduledAt = System.currentTimeMillis();
-            final ParsedNote n = note;
-            Minecraft.getInstance().execute(() -> {
-                if (stopped.get() || paused.get()) return;
-                // Skip notes that are more than 150ms late (queued during pause or lag)
-                if (System.currentTimeMillis() - scheduledAt > 150) return;
-                playNote(n);
-            });
+            // Play right here, not on the game thread: handing notes to the game made them wait for
+            // the next frame (uneven timing) and a frame hitch dropped them (the song "jumped").
+            try { playNote(note); }
+            catch (Exception e) { /* one bad note must not end the song */ }
         }
 
         try { Thread.sleep(500); } catch (InterruptedException ignored) {}
@@ -187,9 +187,10 @@ public class ClientSongPlayer {
 
         volume = Math.max(0.005f, volume);
 
-        // The note-block sound sample plays its natural pitch (F#4 = MIDI 66) at AL pitch 1.0,
-        // so to reproduce MIDI note `midiNote` we shift by (midiNote - 66) semitones. Drums: natural pitch.
-        float pitch = drum ? 1.0f : (float) Math.pow(2.0, (midiNote - 66) / 12.0);
+        // Each sound plays its own starting note at AL pitch 1.0 (see Instruments.referenceNote),
+        // so shift by the distance from that note. Custom OGGs are taken as F#4. Drums: natural pitch.
+        int ref = instrumentId.startsWith(CustomSoundManager.OGG_PREFIX) ? 66 : Instruments.referenceNote(instrumentId);
+        float pitch = drum ? 1.0f : (float) Math.pow(2.0, (midiNote - ref) / 12.0);
         if (octaveShift) {
             while (pitch > 2.0f) pitch /= 2.0f;
             while (pitch < 0.5f) pitch *= 2.0f;
@@ -215,6 +216,10 @@ public class ClientSongPlayer {
     public static void playLiveNote(String instrument, int midiNote, float volume) {
         volume = Math.max(0.005f, Math.min(1.0f, volume));
         float pitch = (float) Math.pow(2.0, (midiNote - 66) / 12.0);
+        if (!instrument.startsWith(CustomSoundManager.SF2_PREFIX) && !instrument.startsWith(CustomSoundManager.OGG_PREFIX)) {
+            String path = Instruments.mcToSoundPath(instrument);
+            if (path != null) pitch = (float) Math.pow(2.0, (midiNote - Instruments.referenceNote(path)) / 12.0);
+        }
         try {
             if (instrument.startsWith(CustomSoundManager.SF2_PREFIX)) {
                 java.nio.file.Path sf2 = CustomSoundManager.resolveSf2File(instrument);

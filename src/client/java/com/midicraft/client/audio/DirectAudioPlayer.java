@@ -86,7 +86,8 @@ public class DirectAudioPlayer {
 
     // ── Public API ────────────────────────────────────────────────────────────
 
-    public static void play(String soundEventId, float pitch, float volume) {
+    // Called from the music thread and the game thread: synchronized so the source list stays consistent.
+    public static synchronized void play(String soundEventId, float pitch, float volume) {
         cleanupFinishedSources();
         Integer cached = BUFFERS.get(soundEventId);
         if (cached == null) {
@@ -98,7 +99,7 @@ public class DirectAudioPlayer {
         playBuffer(cached, pitch, volume);
     }
 
-    public static void playFile(Path oggFile, float pitch, float volume) {
+    public static synchronized void playFile(Path oggFile, float pitch, float volume) {
         cleanupFinishedSources();
         String key = "file:" + oggFile.toAbsolutePath();
         Integer cached = BUFFERS.get(key);
@@ -116,7 +117,7 @@ public class DirectAudioPlayer {
         playBuffer(cached, pitch, volume);
     }
 
-    public static void stopAll() {
+    public static synchronized void stopAll() {
         for (int src : ACTIVE_SOURCES) {
             try { AL10.alSourceStop(src); AL10.alDeleteSources(src); } catch (Exception ignored) {}
         }
