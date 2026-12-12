@@ -143,12 +143,18 @@ public class ClientSongPlayer {
 
     private void playNote(ParsedNote note) {
         com.midicraft.client.network.ModChannel chan = MidiCraftClientClient.channel;
-        int midiCh = note.channel();
+        // MIDI channel 10 (index 9) is drums: the key number picks the drum, not a pitch.
+        boolean drum = note.channel() == 9;
+        String drumInst = drum ? Instruments.drumFor(note.midiNote()) : null;
+        int midiCh = note.channel(); // key into the per-track settings
+        if (drum && chan != null && chan.channelMuted.containsKey(Instruments.drumKey(drumInst)))
+            midiCh = Instruments.drumKey(drumInst); // song has split drum tracks
 
         // Default values — no track settings applied
         int   midiNote  = note.midiNote();
         float volume    = note.velocity();
-        String instrumentId = DirectAudioPlayer.getSoundPath(note.program(), midiCh);
+        String instrumentId = drum ? Instruments.mcToSoundPath(drumInst)
+                                   : DirectAudioPlayer.getSoundPath(note.program());
 
         // Apply track settings only if we have them AND they map to this channel.
         // Track index maps to MIDI channel ONLY if the MIDI file was exported that way.
@@ -157,13 +163,16 @@ public class ClientSongPlayer {
             Boolean muted = chan.channelMuted.get(midiCh);
             if (Boolean.TRUE.equals(muted)) return;
 
-            Integer transpose = chan.channelTranspose.get(midiCh);
+            Integer transpose = drum ? null : chan.channelTranspose.get(midiCh);
             if (transpose != null) midiNote = Math.max(0, Math.min(127, midiNote + transpose));
 
             Float trackVol = chan.channelVolumes.get(midiCh);
             if (trackVol != null) volume = volume * trackVol;
 
             String channelInst = chan.channelInstruments.get(midiCh);
+            // An old single "Drums" track was always set to Snare by the importer: ignore that default
+            // so each drum keeps its own sound. Any other choice the admin made still applies.
+            if (drum && midiCh == 9 && "SNARE".equals(channelInst)) channelInst = null;
             if (channelInst != null && !channelInst.isEmpty()) {
                 if (CustomSoundManager.isCustom(channelInst)) {
                     // SF2 or OGG override
@@ -179,8 +188,8 @@ public class ClientSongPlayer {
         volume = Math.max(0.005f, volume);
 
         // The note-block sound sample plays its natural pitch (F#4 = MIDI 66) at AL pitch 1.0,
-        // so to reproduce MIDI note `midiNote` we shift by (midiNote - 66) semitones.
-        float pitch = (float) Math.pow(2.0, (midiNote - 66) / 12.0);
+        // so to reproduce MIDI note `midiNote` we shift by (midiNote - 66) semitones. Drums: natural pitch.
+        float pitch = drum ? 1.0f : (float) Math.pow(2.0, (midiNote - 66) / 12.0);
         if (octaveShift) {
             while (pitch > 2.0f) pitch /= 2.0f;
             while (pitch < 0.5f) pitch *= 2.0f;

@@ -29,49 +29,43 @@ public class MidiParser {
 
         int[] channelProgram = new int[16];
 
-        // Active note tracking: key=(ch<<7|note) → {startTick, velocity, program}
-        Map<Integer, long[]> active = new HashMap<>();
+        // Every track's events in time order, so an instrument change takes effect when it happens.
+        // At the same tick: note-offs first, then instrument changes, then note-ons.
+        List<MidiEvent> events = new ArrayList<>();
+        for (Track t : sequence.getTracks())
+            for (int i = 0; i < t.size(); i++)
+                if (t.get(i).getMessage() instanceof ShortMessage) events.add(t.get(i));
+        events.sort(Comparator.comparingLong(MidiEvent::getTick).thenComparingInt(MidiParser::orderAtSameTick));
 
+        // Sounding notes per (channel, key). A list, so a key struck again before it's released
+        // keeps both notes; each release ends the oldest one. Entry: {startTick, velocity, program}
+        Map<Integer, Deque<long[]>> active = new HashMap<>();
         List<long[]> rawNotes = new ArrayList<>(); // {startTick, note, velocity, channel, program, durationTicks}
 
-        for (Track t : sequence.getTracks()) {
-            for (int i = 0; i < t.size(); i++) {
-                MidiEvent ev = t.get(i);
-                if (!(ev.getMessage() instanceof ShortMessage sm)) continue;
-                int ch  = sm.getChannel();
-                int key = (ch << 7) | sm.getData1();
-
-                switch (sm.getCommand()) {
-                    case ShortMessage.PROGRAM_CHANGE -> channelProgram[ch] = sm.getData1();
-                    case ShortMessage.NOTE_ON -> {
-                        int note = sm.getData1(), vel = sm.getData2();
-                        if (vel > 0) {
-                            // Store start tick, velocity, and program at time of note-on
-                            active.put(key, new long[]{ ev.getTick(), vel, channelProgram[ch] });
-                        } else {
-                            // velocity=0 means note-off
-                            long[] nd = active.remove(key);
-                            if (nd != null)
-                                rawNotes.add(new long[]{ nd[0], note, nd[1], ch, nd[2],
-                                    ev.getTick() - nd[0] });
-                        }
-                    }
-                    case ShortMessage.NOTE_OFF -> {
-                        int note = sm.getData1();
-                        long[] nd = active.remove(key);
-                        if (nd != null)
-                            rawNotes.add(new long[]{ nd[0], note, nd[1], ch, nd[2],
-                                ev.getTick() - nd[0] });
-                    }
-                }
+        for (MidiEvent ev : events) {
+            ShortMessage sm = (ShortMessage) ev.getMessage();
+            int ch  = sm.getChannel();
+            int cmd = sm.getCommand();
+            int key = (ch << 7) | sm.getData1();
+            if (cmd == ShortMessage.PROGRAM_CHANGE) { channelProgram[ch] = sm.getData1(); continue; }
+            boolean on  = cmd == ShortMessage.NOTE_ON && sm.getData2() > 0;
+            boolean off = cmd == ShortMessage.NOTE_OFF || (cmd == ShortMessage.NOTE_ON && sm.getData2() == 0);
+            if (on) {
+                active.computeIfAbsent(key, k -> new ArrayDeque<>())
+                      .addLast(new long[]{ ev.getTick(), sm.getData2(), channelProgram[ch] });
+            } else if (off) {
+                Deque<long[]> q = active.get(key);
+                long[] nd = (q == null) ? null : q.pollFirst();
+                if (nd != null)
+                    rawNotes.add(new long[]{ nd[0], sm.getData1(), nd[1], ch, nd[2], ev.getTick() - nd[0] });
             }
         }
 
-        // Any still-active notes at end of file get 1-beat duration
-        for (Map.Entry<Integer, long[]> e : active.entrySet()) {
-            long[] nd = e.getValue();
-            int ch = (int)(e.getKey() >> 7), note = e.getKey() & 0x7F;
-            rawNotes.add(new long[]{ nd[0], note, nd[1], ch, nd[2], ppq });
+        // Any still-sounding notes at the end of the file get a 1-beat duration
+        for (Map.Entry<Integer, Deque<long[]>> e : active.entrySet()) {
+            int ch = e.getKey() >> 7, note = e.getKey() & 0x7F;
+            for (long[] nd : e.getValue())
+                rawNotes.add(new long[]{ nd[0], note, nd[1], ch, nd[2], ppq });
         }
 
         List<ParsedNote> notes = new ArrayList<>();
@@ -84,6 +78,14 @@ public class MidiParser {
         }
         notes.sort(Comparator.comparingLong(ParsedNote::tickMs));
         return notes;
+    }
+
+    private static int orderAtSameTick(MidiEvent e) {
+        ShortMessage sm = (ShortMessage) e.getMessage();
+        int cmd = sm.getCommand();
+        if (cmd == ShortMessage.NOTE_OFF || (cmd == ShortMessage.NOTE_ON && sm.getData2() == 0)) return 0;
+        if (cmd == ShortMessage.PROGRAM_CHANGE) return 1;
+        return 2;
     }
 
     private static long ticksToMs(long tick, int ppq, TreeMap<Long,Long> tempoMap) {

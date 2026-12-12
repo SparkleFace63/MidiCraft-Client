@@ -115,9 +115,41 @@ public final class Instruments {
         };
     }
 
-    /** GM program (+ channel) -> note-block sound event id (used for raw MIDI playback). */
-    public static String gmToSoundPath(int program, int channel) {
-        if (channel == 9) return "minecraft:block.note_block.hat"; // GM percussion channel
+    /** GM program -> note-block sound event id (melodic channels; drums use drumFor). */
+    public static String gmToSoundPath(int program) {
         return mcToSoundPath(gmToMc(program));
+    }
+
+    /** Index into NAMES (same order as the server's McInstrument), or -1. */
+    public static int indexOf(String inst) {
+        for (int i = 0; i < NAMES.length; i++) if (NAMES[i].equals(inst)) return i;
+        return -1;
+    }
+
+    /**
+     * General MIDI drum key (MIDI channel 10) -> note-block drum sound.
+     * Must match the server's McInstrument.fromPercussion.
+     */
+    public static String drumFor(int midiNote) {
+        return switch (midiNote) {
+            case 35, 36, 41, 43, 45, 47 -> "BASS_DRUM";  // kicks, low/mid toms
+            case 42, 44, 46, 49, 51, 52, 53, 54, 55, 57, 59, 69, 70, 82 -> "HAT"; // hats, cymbals, shakers
+            case 56 -> "COW_BELL";
+            default -> "SNARE";                           // snares, claps, high toms, others
+        };
+    }
+
+    /** Settings key for a split drum track ("Drums: ..."): 100 + drum index. */
+    public static int drumKey(String drumInst) { return 100 + indexOf(drumInst); }
+
+    /** Settings key for a server track name: split drum tracks get 100+, old single "Drums" gets 9, else -1. */
+    public static int drumKeyFromTrackName(String name) {
+        if (name.equals("Drums")) return 9;
+        if (!name.startsWith("Drums:")) return -1;
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("kick"))    return drumKey("BASS_DRUM");
+        if (n.contains("hi-hat"))  return drumKey("HAT");
+        if (n.contains("cowbell")) return drumKey("COW_BELL");
+        return drumKey("SNARE");
     }
 }

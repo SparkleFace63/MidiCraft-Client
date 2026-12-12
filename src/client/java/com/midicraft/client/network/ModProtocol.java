@@ -66,7 +66,6 @@ public final class ModProtocol {
     public static final byte S_ADMIN_PENDING_SF        = 0x13; // list of soundfonts awaiting approval
     public static final byte S_SF_REJECTED             = 0x14; // a pending soundfont we submitted was rejected
     public static final byte S_ADMIN_SETTINGS          = 0x15; // admin: sustained on/off, broadcast radius, max radius
-    public static final byte ACTION_LIKE               = 0x01; // server still accepts it; the mod uses C_LIKE_SONG
     public static final byte ACTION_SKIP               = 0x02;
     public static final byte ACTION_PAUSE              = 0x03;
     public static final byte ACTION_STOP               = 0x04;

@@ -33,6 +33,7 @@ public class SongBrowserScreen extends Screen {
     /** Actual list width: shrinks to fit narrow screens (large GUI scale). Set in init(). */
     private int LIST_W = 560;
     private static final int FOOTER_H  = 10;
+    private Button pauseButton; // label follows the player state every frame
 
     // ── Colors ────────────────────────────────────────────────────────────────
     private static final int BG        = 0xCC000000;
@@ -141,7 +142,7 @@ public class SongBrowserScreen extends Screen {
 
         bx2 += 37;
 
-        addRenderableWidget(Button.builder(Component.literal("Pause"), b -> {
+        pauseButton = addRenderableWidget(Button.builder(Component.literal("Pause"), b -> {
             if (ClientSongPlayer.isPlaying() || ClientSongPlayer.isPaused()) {
                 ClientSongPlayer.togglePause();
                 b.setMessage(Component.literal(ClientSongPlayer.isPaused() ? "Resume" : "Pause"));
@@ -240,8 +241,11 @@ public class SongBrowserScreen extends Screen {
         g.fill(lx, DIV_Y, lx + LIST_W, DIV_Y + 1, DIV);
 
         // ── Now playing strip ─────────────────────────────────────────────────
-        UUID playingId = MidiCraftClientClient.hud != null
-            ? MidiCraftClientClient.hud.getCurrentSongId() : null;
+        // Ask the player itself, so the highlight clears when a song ends or is stopped
+        boolean active = ClientSongPlayer.isPlaying() || ClientSongPlayer.isPaused();
+        UUID playingId = active ? ClientSongPlayer.currentSongId() : null;
+        if (pauseButton != null)
+            pauseButton.setMessage(Component.literal(ClientSongPlayer.isPaused() ? "Resume" : "Pause"));
 
         hoveredRow = -1;
 
@@ -281,11 +285,12 @@ public class SongBrowserScreen extends Screen {
             + "  \u00a77[ESC] Close", 4, height - FOOTER_H, GRAY, false);
 
         // Show now playing in footer
-        if (ClientSongPlayer.isPlaying() && playingId != null) {
-            // find song name
-            String nowName = "\u00a7d\u266b Playing";
+        if (playingId != null) {
+            String nowName = ClientSongPlayer.isPaused() ? "\u00a7e\u23f8 Paused" : "\u00a7d\u266b Playing";
             for (ClientSong s : MidiCraftClientClient.channel.songList)
-                if (s.getId().equals(playingId)) { nowName = "\u00a7d\u266b " + s.getName(); break; }
+                if (s.getId().equals(playingId)) {
+                    nowName = (ClientSongPlayer.isPaused() ? "\u00a7e\u23f8 " : "\u00a7d\u266b ") + s.getName(); break;
+                }
             g.text(font, nowName, width - 160, height - FOOTER_H, WHITE, false);
         }
         super.extractRenderState(g, mouseX, mouseY, delta);

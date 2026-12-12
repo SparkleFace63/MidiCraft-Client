@@ -230,7 +230,7 @@ public class DirectAudioPlayer {
 
     // ── Instrument mapping ────────────────────────────────────────────────────
 
-    public static String getSoundPath(int program, int channel) {
-        return Instruments.gmToSoundPath(program, channel);
+    public static String getSoundPath(int program) {
+        return Instruments.gmToSoundPath(program);
     }
 }

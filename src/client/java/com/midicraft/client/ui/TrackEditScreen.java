@@ -121,7 +121,7 @@ public class TrackEditScreen extends Screen {
 
     /** Parse the MIDI channel (0-based) from a server track name like "Ch 3 – Piano". */
     private static int resolveMidiChannel(String name, int fallback) {
-        if ("Drums".equals(name)) return 9;
+        if (name.startsWith("Drums")) return 9;
         if (name.startsWith("Ch ")) {
             try {
                 int end = name.indexOf(' ', 3);

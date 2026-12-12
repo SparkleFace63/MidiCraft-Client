@@ -93,6 +93,7 @@ public class ModChannel {
     private boolean songListInitialLoad = true; // suppress "Loaded X songs" after first load
     private boolean pendingAutoPlay;
     private long    pendingOffsetMs;
+    private long    pendingRequestedAt; // when we asked the server for the song file
 
     // ── Registration ──────────────────────────────────────────────────────────
 
@@ -258,9 +259,9 @@ public class ModChannel {
         UUID   songId       = new UUID(in.readLong(), in.readLong());
         String name         = readUtf(in);
         String author       = readUtf(in);
-        long   startEpochMs = in.readLong();
+        long offsetMs = Math.max(0, in.readLong()); // ms into the song, by the server's count
         in.readBoolean(); in.readBoolean();
-        long offsetMs = Math.max(0, System.currentTimeMillis() - startEpochMs);
+        long startEpochMs = System.currentTimeMillis() - offsetMs; // same moment, on our clock
         MidiCraftClientClient.hud.setNowPlaying(songId, name, author, startEpochMs);
         // Always request tracks so instrument/volume/mute/transpose settings apply
         requestSongTracks(songId, null);
@@ -268,6 +269,7 @@ public class ModChannel {
             startPlayback(songId, offsetMs);
         } else {
             pendingSongId = songId; pendingAutoPlay = true; pendingOffsetMs = offsetMs;
+            pendingRequestedAt = System.currentTimeMillis();
             sendRequestSong(songId);
         }
     }
@@ -288,7 +290,11 @@ public class ModChannel {
 
         if (songId.equals(pendingSongId) && pendingAutoPlay) {
             pendingAutoPlay = false; pendingSongId = null;
-            startPlayback(songId, pendingOffsetMs);
+            // Joining a song already in progress (radio, broadcast): also skip the download time to stay
+            // in sync. A song we just started ourselves plays from the beginning.
+            long offset = pendingOffsetMs > 2000
+                ? pendingOffsetMs + (System.currentTimeMillis() - pendingRequestedAt) : pendingOffsetMs;
+            startPlayback(songId, offset);
         }
     }
 
@@ -313,7 +319,7 @@ public class ModChannel {
 
         // Pre-populate duration cache for any songs already on disk
         Thread preload = new Thread(() -> {
-            for (ClientSong s : songList) {
+            for (ClientSong s : new ArrayList<>(songList)) {
                 if (durationCache.containsKey(s.getId())) continue;
                 byte[] cached = SongCache.get(s.getId());
                 if (cached == null) continue;
@@ -435,8 +441,9 @@ public class ModChannel {
                     midiCh = Integer.parseInt(numStr.trim()) - 1; // convert 1-based to 0-based
                     if (midiCh < 0 || midiCh > 15) midiCh = i; // sanity check
                 } catch (Exception ignored) { midiCh = i; }
-            } else if (name.equals("Drums")) {
-                midiCh = 9; // drums are always MIDI channel 9
+            } else if (com.midicraft.client.audio.Instruments.drumKeyFromTrackName(name) >= 0) {
+                // Drum tracks: one per drum sound (100+), or 9 for an old single "Drums" track
+                midiCh = com.midicraft.client.audio.Instruments.drumKeyFromTrackName(name);
             }
             String effectiveInst = com.midicraft.client.audio.CustomSoundManager
                 .getEffective(id.toString(), instrument);
@@ -543,6 +550,8 @@ public class ModChannel {
     private void startClientSidePlay(UUID songId) {
         if (!connectedToMidiServer) return;
         lastPlayedSongId = songId;
+        for (ClientSong s : songList) if (s.getId().equals(songId)) { s.countPlay(); break; }
+        markDirty();
         requestSongTracks(songId, null); // load track settings for playback
         try {
             ByteArrayOutputStream b = new ByteArrayOutputStream();

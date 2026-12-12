@@ -7,7 +7,7 @@ public class ClientSong {
     private final String author;
     private final long   durationMs;
     private final int    likes;
-    private final int    playCount;
+    private volatile int playCount;
     private final String block;
 
     public ClientSong(UUID id, String name, String author,
@@ -23,6 +23,8 @@ public class ClientSong {
     public long   getDurationMs() { return durationMs; }
     public int    getLikes()      { return likes; }
     public int    getPlayCount()  { return playCount; }
+    /** The server counts a play when we start a song; mirror it so the list updates at once. */
+    public void   countPlay()     { playCount++; }
     public String getBlock()      { return block; }
 
 }
