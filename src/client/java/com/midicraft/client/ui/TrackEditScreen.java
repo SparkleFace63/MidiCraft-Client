@@ -46,7 +46,9 @@ public class TrackEditScreen extends Screen {
     private static final int C_TRANU_E = 489;
     private static final int C_NOTES   = 493;  // note count
 
-    private static final int LIST_W    = 550;
+    private static final int LIST_W_MAX = 550;
+    /** Actual list width: shrinks to fit narrow screens (large GUI scale). Set in init(). */
+    private int LIST_W = 550;
     private static final int ROWS_VIS  = 6;
     private static final int ROW_H     = 18;
     private static final int LIST_Y    = 34;
@@ -142,6 +144,7 @@ public class TrackEditScreen extends Screen {
 
     @Override
     protected void init() {
+        LIST_W = Math.min(LIST_W_MAX, width - 12);
         int lx = (width - LIST_W) / 2;
 
         addRenderableWidget(Button.builder(Component.literal("▲"),
@@ -259,13 +262,13 @@ public class TrackEditScreen extends Screen {
 
         // Column headers — aligned exactly with the columns below
         int cy = LIST_Y - 10;
-        g.text(font,"\u00a77Track",    lx+C_NAME,    cy, GRAY,false);
-        g.text(font,"\u00a77Instrument",lx+C_INST,   cy, GRAY,false);
-        g.text(font,"\u00a77\u25b6",   lx+C_PREV,    cy, GRAY,false);
-        g.text(font,"\u00a77Vol",      lx+C_VOLD,    cy, GRAY,false);
-        g.text(font,"\u00a77Mute",     lx+C_MUTE,    cy, GRAY,false);
-        g.text(font,"\u00a77Transp.",  lx+C_TRAND,   cy, GRAY,false);
-        g.text(font,"\u00a77Notes",    lx+C_NOTES,   cy, GRAY,false);
+        g.text(font,"\u00a77Track",    lx + sx(C_NAME),    cy, GRAY,false);
+        g.text(font,"\u00a77Instrument",lx + sx(C_INST),   cy, GRAY,false);
+        g.text(font,"\u00a77\u25b6",   lx + sx(C_PREV),    cy, GRAY,false);
+        g.text(font,"\u00a77Vol",      lx + sx(C_VOLD),    cy, GRAY,false);
+        g.text(font,"\u00a77Mute",     lx + sx(C_MUTE),    cy, GRAY,false);
+        g.text(font,"\u00a77Transp.",  lx + sx(C_TRAND),   cy, GRAY,false);
+        g.text(font,"\u00a77Notes",    lx + sx(C_NOTES),   cy, GRAY,false);
         g.fill(lx, LIST_Y-1, lx+LIST_W, LIST_Y, 0x44FFFFFF);
 
         hovRow = -1;
@@ -277,7 +280,7 @@ public class TrackEditScreen extends Screen {
 
             int bg = t.muted ? MUTED_C : (hov ? ROW_HOV : (i%2==0 ? ROW_E : ROW_O));
             g.fill(lx, rowY, lx+LIST_W, rowY+ROW_H, bg);
-            if (pickerRow==scroll+i) g.fill(lx+C_INST, rowY, lx+C_INST_E, rowY+ROW_H, 0xFF2A3A6E);
+            if (pickerRow==scroll+i) g.fill(lx + sx(C_INST), rowY, lx + sx(C_INST_E), rowY+ROW_H, 0xFF2A3A6E);
 
             int ty = rowY + (ROW_H-7)/2;
             String eff = CustomSoundManager.getEffective(t.id.toString(), t.instrument);
@@ -285,42 +288,42 @@ public class TrackEditScreen extends Screen {
 
             // Track name
             int nameColor = t.virtual ? 0xFFAA88FF : (t.muted ? GRAY : WHITE);
-            g.text(font, trunc(t.name,13), lx+C_NAME+2, ty, nameColor, false);
+            g.text(font, trunc(t.name,13), lx + sx(C_NAME)+2, ty, nameColor, false);
 
             // Instrument
             String instLabel = CustomSoundManager.isCustom(eff)
                 ? "\u00a7b"+trunc(CustomSoundManager.displayName(eff),14)
                 : "\u00a7e"+trunc(instDisplay(eff),14);
-            g.text(font, instLabel+(ov?"\u00a7b*":""), lx+C_INST+2, ty, WHITE, false);
+            g.text(font, instLabel+(ov?"\u00a7b*":""), lx + sx(C_INST)+2, ty, WHITE, false);
 
             // Preview button
-            g.fill(lx+C_PREV, rowY+1, lx+C_PREV_E, rowY+ROW_H-1, 0xFF1A2A1A);
-            g.centeredText(font, "\u00a7a\u25b6", lx+C_PREV+(C_PREV_E-C_PREV)/2, ty, GREEN);
+            g.fill(lx + sx(C_PREV), rowY+1, lx + sx(C_PREV_E), rowY+ROW_H-1, 0xFF1A2A1A);
+            g.centeredText(font, "\u00a7a\u25b6", lx + sx(C_PREV)+(sx(C_PREV_E)-sx(C_PREV))/2, ty, GREEN);
 
             // Volume - [  %  ] +
-            g.fill(lx+C_VOLD, rowY+1, lx+C_VOLD_E, rowY+ROW_H-1, 0xFF2A1A1A);
-            g.centeredText(font,"\u00a7c\u2212",lx+C_VOLD+(C_VOLD_E-C_VOLD)/2,ty,RED);
+            g.fill(lx + sx(C_VOLD), rowY+1, lx + sx(C_VOLD_E), rowY+ROW_H-1, 0xFF2A1A1A);
+            g.centeredText(font,"\u00a7c\u2212",lx + sx(C_VOLD)+(sx(C_VOLD_E)-sx(C_VOLD))/2,ty,RED);
             g.centeredText(font,"\u00a7f"+Math.round(t.volume*100)+"%",
-                lx+C_VOLV+(C_VOLV_E-C_VOLV)/2, ty, WHITE);
-            g.fill(lx+C_VOLU, rowY+1, lx+C_VOLU_E, rowY+ROW_H-1, 0xFF1A2A1A);
-            g.centeredText(font,"\u00a7a+",lx+C_VOLU+(C_VOLU_E-C_VOLU)/2,ty,GREEN);
+                lx + sx(C_VOLV)+(sx(C_VOLV_E)-sx(C_VOLV))/2, ty, WHITE);
+            g.fill(lx + sx(C_VOLU), rowY+1, lx + sx(C_VOLU_E), rowY+ROW_H-1, 0xFF1A2A1A);
+            g.centeredText(font,"\u00a7a+",lx + sx(C_VOLU)+(sx(C_VOLU_E)-sx(C_VOLU))/2,ty,GREEN);
 
             // Mute toggle
-            g.fill(lx+C_MUTE, rowY+1, lx+C_MUTE_E, rowY+ROW_H-1,
+            g.fill(lx + sx(C_MUTE), rowY+1, lx + sx(C_MUTE_E), rowY+ROW_H-1,
                 t.muted ? 0xFF3A1A1A : 0xFF1A3A1A);
             g.centeredText(font, t.muted?"\u00a7cMuted":"\u00a7aActive",
-                lx+C_MUTE+(C_MUTE_E-C_MUTE)/2, ty, WHITE);
+                lx + sx(C_MUTE)+(sx(C_MUTE_E)-sx(C_MUTE))/2, ty, WHITE);
 
             // Transpose - [±Xst] +
-            g.fill(lx+C_TRAND, rowY+1, lx+C_TRAND_E, rowY+ROW_H-1, 0xFF2A1A1A);
-            g.centeredText(font,"\u00a7c\u2212",lx+C_TRAND+(C_TRAND_E-C_TRAND)/2,ty,RED);
+            g.fill(lx + sx(C_TRAND), rowY+1, lx + sx(C_TRAND_E), rowY+ROW_H-1, 0xFF2A1A1A);
+            g.centeredText(font,"\u00a7c\u2212",lx + sx(C_TRAND)+(sx(C_TRAND_E)-sx(C_TRAND))/2,ty,RED);
             String ts = (t.transpose>=0?"+":"")+t.transpose+"st";
-            g.centeredText(font,"\u00a77"+ts,lx+C_TRANV+(C_TRANV_E-C_TRANV)/2,ty,WHITE);
-            g.fill(lx+C_TRANU, rowY+1, lx+C_TRANU_E, rowY+ROW_H-1, 0xFF1A2A1A);
-            g.centeredText(font,"\u00a7a+",lx+C_TRANU+(C_TRANU_E-C_TRANU)/2,ty,GREEN);
+            g.centeredText(font,"\u00a77"+ts,lx + sx(C_TRANV)+(sx(C_TRANV_E)-sx(C_TRANV))/2,ty,WHITE);
+            g.fill(lx + sx(C_TRANU), rowY+1, lx + sx(C_TRANU_E), rowY+ROW_H-1, 0xFF1A2A1A);
+            g.centeredText(font,"\u00a7a+",lx + sx(C_TRANU)+(sx(C_TRANU_E)-sx(C_TRANU))/2,ty,GREEN);
 
             // Notes
-            g.text(font, String.valueOf(t.noteCount), lx+C_NOTES+2, ty, GRAY, false);
+            g.text(font, String.valueOf(t.noteCount), lx + sx(C_NOTES)+2, ty, GRAY, false);
         }
 
         // Scrollbar
@@ -347,7 +350,7 @@ public class TrackEditScreen extends Screen {
         TrackRow pt = tracks.get(pickerRow);
         String eff = CustomSoundManager.getEffective(pt.id.toString(), pt.instrument);
         int ri = pickerRow - scroll;
-        int px = lx+C_INST, py = LIST_Y+ri*ROW_H+ROW_H;
+        int px = lx + sx(C_INST), py = LIST_Y+ri*ROW_H+ROW_H;
         int cols=4, iw=112, ih=13;
         java.util.List<String> sf2s = CustomSoundManager.getSf2Entries();
         java.util.List<String> oggs = CustomSoundManager.getCustomEntries();
@@ -419,7 +422,7 @@ public class TrackEditScreen extends Screen {
 
         if (event.button()==1) {
             // Right-click instrument area = reset override
-            if (ex>=lx+C_INST && ex<lx+C_INST_E) {
+            if (ex>=lx + sx(C_INST) && ex<lx + sx(C_INST_E)) {
                 CustomSoundManager.clearOverride(t.id.toString());
                 updateChannelMap(t);
                 return true;
@@ -429,39 +432,39 @@ public class TrackEditScreen extends Screen {
         if (event.button()!=0) return false;
 
         // Preview
-        if (ex>=lx+C_PREV && ex<lx+C_PREV_E) {
+        if (ex>=lx + sx(C_PREV) && ex<lx + sx(C_PREV_E)) {
             previewTrack(t); return true;
         }
         // Instrument picker toggle
-        if (ex>=lx+C_INST && ex<lx+C_INST_E) {
+        if (ex>=lx + sx(C_INST) && ex<lx + sx(C_INST_E)) {
             pickerRow = pickerRow==hovRow ? -1 : hovRow; return true;
         }
         // Volume -
-        if (ex>=lx+C_VOLD && ex<lx+C_VOLD_E) {
+        if (ex>=lx + sx(C_VOLD) && ex<lx + sx(C_VOLD_E)) {
             t.volume=Math.max(0f, t.volume-0.1f);
             if (isAdmin && !t.virtual) MidiCraftClientClient.channel.setTrackVolume(t.id,t.volume);
             updateChannelMap(t); return true;
         }
         // Volume +
-        if (ex>=lx+C_VOLU && ex<lx+C_VOLU_E) {
+        if (ex>=lx + sx(C_VOLU) && ex<lx + sx(C_VOLU_E)) {
             t.volume=Math.min(1f, t.volume+0.1f);
             if (isAdmin && !t.virtual) MidiCraftClientClient.channel.setTrackVolume(t.id,t.volume);
             updateChannelMap(t); return true;
         }
         // Mute toggle
-        if (ex>=lx+C_MUTE && ex<lx+C_MUTE_E) {
+        if (ex>=lx + sx(C_MUTE) && ex<lx + sx(C_MUTE_E)) {
             t.muted=!t.muted;
             if (isAdmin && !t.virtual) MidiCraftClientClient.channel.setTrackMuted(t.id,t.muted);
             updateChannelMap(t); return true;
         }
         // Transpose -
-        if (ex>=lx+C_TRAND && ex<lx+C_TRAND_E) {
+        if (ex>=lx + sx(C_TRAND) && ex<lx + sx(C_TRAND_E)) {
             t.transpose=Math.max(-12,t.transpose-1);
             if (isAdmin && !t.virtual) MidiCraftClientClient.channel.setTrackTranspose(t.id,t.transpose);
             updateChannelMap(t); return true;
         }
         // Transpose +
-        if (ex>=lx+C_TRANU && ex<lx+C_TRANU_E) {
+        if (ex>=lx + sx(C_TRANU) && ex<lx + sx(C_TRANU_E)) {
             t.transpose=Math.min(12,t.transpose+1);
             if (isAdmin && !t.virtual) MidiCraftClientClient.channel.setTrackTranspose(t.id,t.transpose);
             updateChannelMap(t); return true;
@@ -472,7 +475,7 @@ public class TrackEditScreen extends Screen {
     private boolean handlePickerClick(int lx, double ex, double ey) {
         TrackRow pt = tracks.get(pickerRow);
         int ri = pickerRow-scroll;
-        int px=lx+C_INST, py=LIST_Y+ri*ROW_H+ROW_H;
+        int px=lx + sx(C_INST), py=LIST_Y+ri*ROW_H+ROW_H;
         int cols=4, iw=112, ih=13;
         java.util.List<String> sf2s=CustomSoundManager.getSf2Entries();
         java.util.List<String> oggs=CustomSoundManager.getCustomEntries();
@@ -573,7 +576,12 @@ public class TrackEditScreen extends Screen {
         for (int i=0;i<INSTRUMENTS.length;i++) if(INSTRUMENTS[i].equals(inst)) return SOUND_PATHS[i];
         return "minecraft:block.note_block.harp";
     }
-    private static String trunc(String s,int max) {
+    private String trunc(String s, int max) {
+        max = Math.max(4, max * LIST_W / LIST_W_MAX); // fewer characters on narrow screens
+       
         return s.length()>max ? s.substring(0,max-1)+"\u2026" : s;
     }
+
+    /** Scales a column position designed for the full-width list to the current list width. */
+    private int sx(int x) { return x * LIST_W / LIST_W_MAX; }
 }

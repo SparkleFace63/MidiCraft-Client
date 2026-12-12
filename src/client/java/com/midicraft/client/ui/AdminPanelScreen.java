@@ -36,10 +36,12 @@ public class AdminPanelScreen extends Screen {
     private static final int GOLD    = 0xFFFFAA00;
 
     private static final int ROW_HEIGHT = 14;
-    private static final int LIST_W     = 560;
+    private static final int LIST_W_MAX = 560;
+    /** Actual list width: shrinks to fit narrow screens (large GUI scale). Set in init(). */
+    private int LIST_W = 560;
     private static final int LIST_Y     = 50;
 
-    private enum Tab { SUBMISSIONS, SONGS, SOUNDFONTS }
+    private enum Tab { SUBMISSIONS, SONGS, SOUNDFONTS, SETTINGS }
     private Tab activeTab = Tab.SUBMISSIONS;
 
     // Destructive actions arm on first click ("Sure?") and execute on the second.
@@ -57,6 +59,8 @@ public class AdminPanelScreen extends Screen {
     private long lastDataUpdate = -1;
     private String blockSearchText = "";
     private net.minecraft.client.gui.components.EditBox blockSearchBox;
+    private Button sustainedButton, radiusSetButton;
+    private EditBox radiusBox;
 
     public AdminPanelScreen(Screen parent) {
         super(Component.literal("Admin Panel"));
@@ -65,29 +69,49 @@ public class AdminPanelScreen extends Screen {
 
     @Override
     protected void init() {
+        LIST_W = Math.min(LIST_W_MAX, width - 12);
         int lx = (width - LIST_W) / 2;
 
+        // Tab row: fixed-size buttons from the left, Back on the right.
+        int tx = lx;
         addRenderableWidget(Button.builder(Component.literal("Submissions"),
-            b -> { activeTab = Tab.SUBMISSIONS; scrollOffset = 0; armedConfirm = null; loadSubmissions(); })
-            .pos(lx, 2).size(80, 14).build());
-
-        addRenderableWidget(Button.builder(Component.literal("Manage Songs"),
-            b -> { activeTab = Tab.SONGS; scrollOffset = 0; armedConfirm = null; rebuildSongs(); })
-            .pos(lx + 83, 2).size(80, 14).build());
-
+            b -> switchTab(Tab.SUBMISSIONS)).pos(tx, 2).size(70, 14).build());
+        tx += 72;
+        addRenderableWidget(Button.builder(Component.literal("Songs"),
+            b -> switchTab(Tab.SONGS)).pos(tx, 2).size(50, 14).build());
+        tx += 52;
         addRenderableWidget(Button.builder(Component.literal("Soundfonts"),
-            b -> { activeTab = Tab.SOUNDFONTS; scrollOffset = 0; armedConfirm = null; loadPendingSoundfonts(); })
-            .pos(lx + 166, 2).size(80, 14).build());
-
+            b -> switchTab(Tab.SOUNDFONTS)).pos(tx, 2).size(62, 14).build());
+        tx += 64;
+        addRenderableWidget(Button.builder(Component.literal("Settings"),
+            b -> switchTab(Tab.SETTINGS)).pos(tx, 2).size(54, 14).build());
+        tx += 56;
         addRenderableWidget(Button.builder(Component.literal("Refresh"),
             b -> { armedConfirm = null;
                    if (activeTab == Tab.SUBMISSIONS) loadSubmissions();
                    else if (activeTab == Tab.SOUNDFONTS) loadPendingSoundfonts();
+                   else if (activeTab == Tab.SETTINGS) MidiCraftClientClient.channel.adminGetSettings();
                    else { MidiCraftClientClient.channel.requestSongList(); rebuildSongs(); } })
-            .pos(lx + 249, 2).size(55, 14).build());
+            .pos(tx, 2).size(48, 14).build());
 
-        addRenderableWidget(Button.builder(Component.literal("← Back"), b -> onClose())
-            .pos(width - 58, 2).size(55, 14).build());
+        addRenderableWidget(Button.builder(Component.literal("\u2190 Back"), b -> onClose())
+            .pos(width - 52, 2).size(48, 14).build());
+
+        // Settings tab widgets (only visible on that tab)
+        int sy = LIST_Y + 6;
+        sustainedButton = addRenderableWidget(Button.builder(Component.literal("Toggle"),
+            b -> MidiCraftClientClient.channel.adminToggleSustained())
+            .pos(lx + LIST_W - 64, sy).size(60, 16).build());
+        radiusBox = new EditBox(font, lx + LIST_W - 130, sy + 26, 60, 16, Component.literal("Radius"));
+        radiusBox.setMaxLength(4);
+        addRenderableWidget(radiusBox);
+        radiusSetButton = addRenderableWidget(Button.builder(Component.literal("Set"),
+            b -> {
+                try {
+                    int r = Integer.parseInt(radiusBox.getValue().trim());
+                    MidiCraftClientClient.channel.adminSetRadius(r);
+                } catch (NumberFormatException ignored) {}
+            }).pos(lx + LIST_W - 64, sy + 26).size(60, 16).build());
 
         blockSearchBox = new EditBox(font, 0, 0, 220, 14,
             Component.literal("Search blocks..."));
@@ -96,7 +120,32 @@ public class AdminPanelScreen extends Screen {
         blockSearchBox.setResponder(text -> blockSearchText = text);
         addRenderableWidget(blockSearchBox);
 
-        loadSubmissions();
+        updateTabWidgets();
+        if (activeTab == Tab.SUBMISSIONS) loadSubmissions();
+        else if (activeTab == Tab.SOUNDFONTS) loadPendingSoundfonts();
+        else if (activeTab == Tab.SETTINGS) MidiCraftClientClient.channel.adminGetSettings();
+        else rebuildSongs();
+    }
+
+    private void switchTab(Tab tab) {
+        activeTab = tab; scrollOffset = 0; armedConfirm = null;
+        blockEditRow = -1; blockSearchBox.setVisible(false);
+        updateTabWidgets();
+        switch (tab) {
+            case SUBMISSIONS -> loadSubmissions();
+            case SONGS       -> rebuildSongs();
+            case SOUNDFONTS  -> loadPendingSoundfonts();
+            case SETTINGS    -> MidiCraftClientClient.channel.adminGetSettings();
+        }
+    }
+
+    private void updateTabWidgets() {
+        boolean settings = activeTab == Tab.SETTINGS;
+        sustainedButton.visible = settings;
+        radiusBox.setVisible(settings);
+        radiusSetButton.visible = settings;
+        if (settings && radiusBox.getValue().isEmpty())
+            radiusBox.setValue(String.valueOf(MidiCraftClientClient.channel.adminRadius));
     }
 
     private void loadSubmissions() {
@@ -151,6 +200,7 @@ public class AdminPanelScreen extends Screen {
 
         if (activeTab == Tab.SUBMISSIONS)      renderSubmissions(g, lx, mouseX, mouseY);
         else if (activeTab == Tab.SOUNDFONTS)  renderSoundfonts(g, lx, mouseX, mouseY);
+        else if (activeTab == Tab.SETTINGS)    renderSettings(g, lx);
         else                                   renderSongs(g, lx, mouseX, mouseY);
 
         super.extractRenderState(g, mouseX, mouseY, delta);
@@ -160,9 +210,13 @@ public class AdminPanelScreen extends Screen {
 
     private void renderSubmissions(GuiGraphicsExtractor g, int lx, int mx, int my) {
         int colY = LIST_Y - 11;
-        g.text(font, "\u00a77Song Name",   lx + 4,   colY, GRAY, false);
-        g.text(font, "\u00a77Author",       lx + 210, colY, GRAY, false);
-        g.text(font, "\u00a77Submitted By", lx + 370, colY, GRAY, false);
+        // Text columns share the space left of the buttons: name 45%, author 30%, submitter 25%
+        int area = (lx + LIST_W - 165) - (lx + 4) - 6;
+        int nameW = area * 45 / 100, authW = area * 30 / 100, subW = area - nameW - authW - 8;
+        int authX = lx + 4 + nameW + 4, subX = authX + authW + 4;
+        g.text(font, "\u00a77Song Name",    lx + 4, colY, GRAY, false);
+        g.text(font, "\u00a77Author",       authX,  colY, GRAY, false);
+        g.text(font, "\u00a77Submitted By", subX,   colY, GRAY, false);
         g.fill(lx, LIST_Y - 2, lx + LIST_W, LIST_Y - 1, 0x44FFFFFF);
 
         if (submissions.isEmpty()) {
@@ -184,9 +238,9 @@ public class AdminPanelScreen extends Screen {
             g.fill(lx, rowY, lx + LIST_W, rowY + ROW_HEIGHT, hov ? ROW_H : (i%2==0 ? ROW_E : 0xFF16162A));
             int ty = rowY + (ROW_HEIGHT - 7) / 2;
 
-            g.text(font, trunc(s.name(),   22), lx + 4,   ty, WHITE, false);
-            g.text(font, trunc(s.author(),  13), lx + 210, ty, GRAY,  false);
-            g.text(font, trunc(s.submitter(),10), lx + 305, ty, 0xFFAAAAAA, false);
+            g.text(font, fit(s.name(),      nameW), lx + 4, ty, WHITE, false);
+            g.text(font, fit(s.author(),    authW), authX,  ty, GRAY,  false);
+            g.text(font, fit(s.submitter(), subW),  subX,   ty, 0xFFAAAAAA, false);
 
             // Buttons: Listen | Approve | Reject
             // Buttons always at right edge — guaranteed not to overlap submitter column
@@ -204,12 +258,29 @@ public class AdminPanelScreen extends Screen {
         g.text(font, "\u00a77" + submissions.size() + " pending", 4, height - 10, GRAY, false);
     }
 
+    // ── Settings tab ──────────────────────────────────────────────────────────
+
+    private void renderSettings(GuiGraphicsExtractor g, int lx) {
+        var ch = MidiCraftClientClient.channel;
+        int sy = LIST_Y + 6;
+        g.fill(lx, sy - 4, lx + LIST_W, sy + 48, 0xFF16162A);
+        g.text(font, "Sustained notes: " + (ch.adminSustained ? "\u00a7aON" : "\u00a7cOFF"),
+            lx + 6, sy + 4, WHITE, false);
+        g.text(font, "\u00a77Notes ring out instead of short plucks (everyone)", lx + 6, sy + 14, GRAY, false);
+        g.text(font, "Broadcast radius: \u00a7e" + ch.adminRadius + "\u00a7f blocks",
+            lx + 6, sy + 30, WHITE, false);
+        g.text(font, "\u00a77max " + ch.adminMaxRadius, lx + 6, sy + 40, GRAY, false);
+        g.text(font, "\u00a78Both settings are saved and survive restarts.", lx + 6, sy + 58, GRAY, false);
+    }
+
     // ── Soundfonts tab ────────────────────────────────────────────────────────
 
     private void renderSoundfonts(GuiGraphicsExtractor g, int lx, int mx, int my) {
         int colY = LIST_Y - 11;
-        g.text(font, "\u00a77Soundfont File", lx + 4,   colY, GRAY, false);
-        g.text(font, "\u00a77Uploaded By",    lx + 300, colY, GRAY, false);
+        int sfArea = (lx + LIST_W - 112) - (lx + 4) - 6;
+        int fileW = sfArea * 65 / 100, upX = lx + 4 + fileW + 4, upW = sfArea - fileW - 4;
+        g.text(font, "\u00a77Soundfont File", lx + 4, colY, GRAY, false);
+        g.text(font, "\u00a77Uploaded By",    upX,    colY, GRAY, false);
         g.fill(lx, LIST_Y - 2, lx + LIST_W, LIST_Y - 1, 0x44FFFFFF);
 
         java.util.List<ModChannel.PendingSoundfont> sfs = MidiCraftClientClient.channel.pendingSoundfonts;
@@ -232,8 +303,8 @@ public class AdminPanelScreen extends Screen {
             int ty = rowY + (ROW_HEIGHT - 7) / 2;
 
             String icon = s.isOgg() ? "\uD83D\uDD0A " : "\uD83C\uDFB9 ";
-            g.text(font, icon + trunc(s.filename(), 30), lx + 4,   ty, WHITE, false);
-            g.text(font, trunc(s.uploader(), 14),        lx + 300, ty, GRAY,  false);
+            g.text(font, fit(icon + s.filename(), fileW), lx + 4, ty, WHITE, false);
+            g.text(font, fit(s.uploader(), upW),          upX,    ty, GRAY,  false);
 
             // Buttons: Approve | Reject
             int bx = lx + LIST_W - 112;
@@ -250,10 +321,14 @@ public class AdminPanelScreen extends Screen {
 
     private void renderSongs(GuiGraphicsExtractor g, int lx, int mx, int my) {
         int colY = LIST_Y - 11;
-        g.text(font, "\u00a77Name",  lx + 24,  colY, GRAY, false);
-        g.text(font, "\u00a77Author", lx + 180, colY, GRAY, false);
-        g.text(font, "\u00a77\u25b6", lx + 290, colY, GRAY, false);
-        g.text(font, "\u00a77\u2665", lx + 330, colY, GRAY, false);
+        int b0x = songButtonX(lx, 0);
+        int likesX = b0x - 30, playsX = likesX - 36;
+        int songArea = playsX - (lx + 24) - 6;
+        int sNameW = songArea * 60 / 100, sAuthX = lx + 24 + sNameW + 4, sAuthW = songArea - sNameW - 4;
+        g.text(font, "\u00a77Name",   lx + 24, colY, GRAY, false);
+        g.text(font, "\u00a77Author", sAuthX,  colY, GRAY, false);
+        g.text(font, "\u00a77\u25b6",  playsX,  colY, GRAY, false);
+        g.text(font, "\u00a77\u2665",  likesX,  colY, GRAY, false);
         g.fill(lx, LIST_Y - 2, lx + LIST_W, LIST_Y - 1, 0x44FFFFFF);
 
         int visRows = (height - LIST_Y - 12) / ROW_HEIGHT;
@@ -271,16 +346,17 @@ public class AdminPanelScreen extends Screen {
             int ty = rowY + (ROW_HEIGHT - 7) / 2;
 
             g.item(blockToItem(s.getBlock()), lx + 4, rowY);
-            g.text(font, trunc(s.getName(),   20), lx + 24,  ty, WHITE, false);
-            g.text(font, trunc(s.getAuthor(), 14), lx + 180, ty, GRAY,  false);
-            g.text(font, "\u00a77\u25b6" + s.getPlayCount(), lx + 290, ty, GRAY, false);
-            g.text(font, "\u00a7c\u2665" + s.getLikes(),    lx + 330, ty, GRAY, false);
+            g.text(font, fit(s.getName(),   sNameW), lx + 24, ty, WHITE, false);
+            g.text(font, fit(s.getAuthor(), sAuthW), sAuthX,  ty, GRAY,  false);
+            g.text(font, "\u00a77\u25b6" + s.getPlayCount(), playsX, ty, GRAY, false);
+            g.text(font, "\u00a7c\u2665" + s.getLikes(),    likesX, ty, GRAY, false);
 
             // Buttons always visible
             {
-                int b3 = lx + LIST_W - 55;
-                int b2 = b3 - 55;
-                int b1 = b2 - 55;
+                int b0 = songButtonX(lx, 0), b1 = songButtonX(lx, 1);
+                int b2 = songButtonX(lx, 2), b3 = songButtonX(lx, 3);
+                g.fill(b0, rowY+1, b0+52, rowY+ROW_HEIGHT-1, hov ? 0xFF2A4A2A : 0xFF1A2A1A);
+                g.text(font, "\u00a7aEdit",    b0+3, ty, WHITE, false);
                 g.fill(b1, rowY+1, b1+52, rowY+ROW_HEIGHT-1, hov ? 0xFF2A2A5E : 0xFF1A1A3A);
                 g.fill(b2, rowY+1, b2+52, rowY+ROW_HEIGHT-1, hov ? 0xFF0A2A4A : 0xFF0A1A2A);
                 g.fill(b3, rowY+1, b3+52, rowY+ROW_HEIGHT-1, hov ? 0xFF4A0A0A : 0xFF2A0A0A);
@@ -300,8 +376,7 @@ public class AdminPanelScreen extends Screen {
                 && blockEditRow >= scrollOffset
                 && blockEditRow < scrollOffset + visRows) {
             int rowY = LIST_Y + (blockEditRow - scrollOffset) * ROW_HEIGHT;
-            int b2 = lx + LIST_W - 110; // Tracks button x — anchor dropdown below Block button
-            int b1 = b2 - 55;
+            int b1 = songButtonX(lx, 1); // dropdown opens below the Block button
             int px = b1, py = rowY + ROW_HEIGHT;
             int pw = 222, maxShown = 8;
 
@@ -357,9 +432,7 @@ public class AdminPanelScreen extends Screen {
         if (activeTab == Tab.SONGS && blockEditRow >= 0 && blockEditRow < filteredSongs.size()) {
             ClientSong bs = filteredSongs.get(blockEditRow);
             int rowYb = LIST_Y + (blockEditRow - scrollOffset) * ROW_HEIGHT;
-            int b3b = lx + LIST_W - 55;
-            int b2b = b3b - 55;
-            int b1b = b2b - 55;
+            int b1b = songButtonX(lx, 1);
             int pyb  = rowYb + ROW_HEIGHT;
             int itemStartY = pyb + 16;
             int pw = 222;
@@ -449,9 +522,16 @@ public class AdminPanelScreen extends Screen {
 
         if (activeTab == Tab.SONGS && hoveredRow < filteredSongs.size()) {
             ClientSong s = filteredSongs.get(hoveredRow);
-            int b3 = lx + LIST_W - 55;   // Delete
-            int b2 = b3 - 55;            // Tracks
-            int b1 = b2 - 55;            // Block
+            int b0 = songButtonX(lx, 0); // Edit
+            int b1 = songButtonX(lx, 1); // Block
+            int b2 = songButtonX(lx, 2); // Tracks
+            int b3 = songButtonX(lx, 3); // Delete
+            if (event.x() >= b0 && event.x() < b0 + 52) {
+                blockEditRow = -1;
+                blockSearchBox.setVisible(false);
+                minecraft.gui.setScreen(new SongInfoEditScreen(this, s));
+                return true;
+            }
             if (event.x() >= b1 && event.x() < b1 + 52) {
                 // Toggle block editor
                 if (blockEditRow == hoveredRow) {
@@ -492,7 +572,12 @@ public class AdminPanelScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
-        int total = activeTab == Tab.SUBMISSIONS ? submissions.size() : filteredSongs.size();
+        int total = switch (activeTab) {
+            case SUBMISSIONS -> submissions.size();
+            case SOUNDFONTS  -> MidiCraftClientClient.channel.pendingSoundfonts.size();
+            case SONGS       -> filteredSongs.size();
+            case SETTINGS    -> 0;
+        };
         int vis   = (height - LIST_Y - 12) / ROW_HEIGHT;
         scrollOffset = Math.max(0, Math.min(Math.max(0, total - vis), scrollOffset - (int) Math.signum(v)));
         return true;
@@ -543,7 +628,17 @@ public class AdminPanelScreen extends Screen {
             .orElseGet(() -> new ItemStack(Items.MUSIC_DISC_CAT));
     }
 
-    private static String trunc(String s, int max) {
-        return s.length() > max ? s.substring(0, max - 1) + "\u2026" : s;
+
+
+    /** X of song-row button {@code i} (0 Edit, 1 Block, 2 Tracks, 3 Delete), right-aligned. */
+    private int songButtonX(int lx, int i) { return lx + LIST_W - 55 * (4 - i); }
+
+    /** Shortens {@code s} with an ellipsis so it fits in {@code px} pixels. */
+    private String fit(String s, int px) {
+        if (px <= 0) return "";
+        if (font.width(s) <= px) return s;
+        String e = "\u2026";
+        while (!s.isEmpty() && font.width(s + e) > px) s = s.substring(0, s.length() - 1);
+        return s + e;
     }
 }

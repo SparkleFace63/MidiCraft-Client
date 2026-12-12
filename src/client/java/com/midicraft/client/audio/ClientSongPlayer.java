@@ -47,8 +47,6 @@ public class ClientSongPlayer {
         if (c == null) return;
         if (c.paused.get()) c.resume(); else c.pause();
     }
-    public static void pauseStatic()  { ClientSongPlayer c = current; if (c != null) c.pause(); }
-    public static void resumeStatic() { ClientSongPlayer c = current; if (c != null) c.resume(); }
     public static UUID currentSongId() {
         ClientSongPlayer c = current; return c != null ? c.songId : null;
     }

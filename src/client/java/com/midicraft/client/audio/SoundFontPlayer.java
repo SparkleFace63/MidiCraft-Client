@@ -132,19 +132,4 @@ public class SoundFontPlayer {
         });
     }
 
-    public static java.util.List<String[]> listInstruments(Path sf2Path) {
-        java.util.List<String[]> result = new java.util.ArrayList<>();
-        try {
-            Soundbank sb = MidiSystem.getSoundbank(sf2Path.toFile());
-            String fname = sf2Path.getFileName().toString();
-            for (Instrument inst : sb.getInstruments()) {
-                Patch p = inst.getPatch();
-                String id = CustomSoundManager.SF2_PREFIX + fname + ":" + p.getBank() + ":" + p.getProgram();
-                result.add(new String[]{ id, inst.getName() });
-            }
-        } catch (Exception e) {
-            LOG.warn(String.valueOf("[MidiCraft-SF2] Cannot list: " + e.getMessage()));
-        }
-        return result;
-    }
 }

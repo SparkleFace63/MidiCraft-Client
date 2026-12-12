@@ -26,7 +26,9 @@ public class PlaylistDetailScreen extends Screen {
 
     private static final int LIST_Y  = 50;
     private static final int ROW_H   = 16;
-    private static final int LIST_W  = 520;
+    private static final int LIST_W_MAX = 520;
+    /** Actual list width: shrinks to fit narrow screens (large GUI scale). Set in init(). */
+    private int LIST_W = 520;
     private static final int BG      = 0xCC000000;
     private static final int ROW_E   = 0xFF1A1A2E;
     private static final int ROW_O   = 0xFF16162A;
@@ -54,6 +56,7 @@ public class PlaylistDetailScreen extends Screen {
 
     @Override
     protected void init() {
+        LIST_W = Math.min(LIST_W_MAX, width - 12);
         int lx = (width - LIST_W) / 2;
         int bx = lx;
 
@@ -121,12 +124,12 @@ public class PlaylistDetailScreen extends Screen {
 
         // Column headers
         int colY = LIST_Y - 11;
-        g.text(font, "\u00a77#",       lx + 2,   colY, GRAY, false);
-        g.text(font, "\u00a77Item",    lx + 18,  colY, GRAY, false);
-        g.text(font, "\u00a77Name",    lx + 36,  colY, GRAY, false);
-        g.text(font, "\u00a77Author",  lx + 260, colY, GRAY, false);
-        g.text(font, "\u00a77\u2665",  lx + 400, colY, GRAY, false); // likes
-        g.text(font, "\u00a77\u25b6",  lx + 440, colY, GRAY, false); // plays
+        g.text(font, "\u00a77#",       lx + sx(2),   colY, GRAY, false);
+        g.text(font, "\u00a77Item",    lx + sx(18),  colY, GRAY, false);
+        g.text(font, "\u00a77Name",    lx + sx(36),  colY, GRAY, false);
+        g.text(font, "\u00a77Author",  lx + sx(260), colY, GRAY, false);
+        g.text(font, "\u00a77\u2665",  lx + sx(400), colY, GRAY, false); // likes
+        g.text(font, "\u00a77\u25b6",  lx + sx(440), colY, GRAY, false); // plays
 
         // Divider
         g.fill(lx, LIST_Y - 2, lx + LIST_W, LIST_Y - 1, 0x44FFFFFF);
@@ -150,20 +153,20 @@ public class PlaylistDetailScreen extends Screen {
             int ty = rowY + (ROW_H - 7) / 2;
 
             // # index
-            g.text(font, String.valueOf(idx + 1), lx + 2, ty, GRAY, false);
+            g.text(font, String.valueOf(idx + 1), lx + sx(2), ty, GRAY, false);
 
             // Item icon
-            g.item(blockToItem(s.block()), lx + 18, rowY);
+            g.item(blockToItem(s.block()), lx + sx(18), rowY);
 
             // Name, author - truncate shorter to leave room
-            g.text(font, trunc(s.name(),   26), lx + 36,  ty, WHITE, false);
-            g.text(font, trunc(s.author(), 16), lx + 260, ty, GRAY,  false);
+            g.text(font, trunc(s.name(),   26), lx + sx(36),  ty, WHITE, false);
+            g.text(font, trunc(s.author(), 16), lx + sx(260), ty, GRAY,  false);
 
             // Likes
-            g.text(font, "\u00a7c" + s.likes(), lx + 400, ty, GRAY, false);
+            g.text(font, "\u00a7c" + s.likes(), lx + sx(400), ty, GRAY, false);
 
             // Play count
-            g.text(font, String.valueOf(s.playCount()), lx + 440, ty, GRAY, false);
+            g.text(font, String.valueOf(s.playCount()), lx + sx(440), ty, GRAY, false);
 
             // Remove button on hover - right-aligned, clearly separated
             if (hov) {
@@ -247,7 +250,12 @@ public class PlaylistDetailScreen extends Screen {
             .orElseGet(() -> new ItemStack(Items.MUSIC_DISC_CAT));
     }
 
-    private static String trunc(String s, int max) {
+    private String trunc(String s, int max) {
+        max = Math.max(4, max * LIST_W / LIST_W_MAX); // fewer characters on narrow screens
+       
         return s.length() > max ? s.substring(0, max - 1) + "\u2026" : s;
     }
+
+    /** Scales a column position designed for the full-width list to the current list width. */
+    private int sx(int x) { return x * LIST_W / LIST_W_MAX; }
 }

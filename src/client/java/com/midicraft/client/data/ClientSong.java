@@ -25,8 +25,4 @@ public class ClientSong {
     public int    getPlayCount()  { return playCount; }
     public String getBlock()      { return block; }
 
-    public String getDurationFormatted() {
-        long s = durationMs / 1000;
-        return s / 60 + ":" + String.format("%02d", s % 60);
-    }
 }

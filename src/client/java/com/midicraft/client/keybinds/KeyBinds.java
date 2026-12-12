@@ -18,7 +18,6 @@ import java.util.UUID;
 public class KeyBinds {
 
     public static KeyMapping openBrowser;
-    public static KeyMapping openEditor;
     public static KeyMapping likeSong;
     public static KeyMapping pauseResume;
     public static KeyMapping stop;
@@ -35,8 +34,6 @@ public class KeyBinds {
         openBrowser  = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.midicraft.open_browser", InputConstants.UNKNOWN.getValue(), category));
 
-        openEditor   = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-            "key.midicraft.open_editor",  InputConstants.UNKNOWN.getValue(), category));
         likeSong     = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.midicraft.like", InputConstants.UNKNOWN.getValue(), category));
         pauseResume  = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -53,12 +50,6 @@ public class KeyBinds {
             // Open browser
             if (openBrowser.consumeClick())
                 client.gui.setScreen(new SongBrowserScreen());
-
-            // Open the MIDI editor (local files list)
-            if (openEditor.consumeClick()) {
-                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-                mc.gui.setScreen(new com.midicraft.client.ui.MidiEditorListScreen(mc.gui.screen()));
-            }
 
             // Open the Live Play (MIDI keyboard) menu
             if (livePlay.consumeClick()) {

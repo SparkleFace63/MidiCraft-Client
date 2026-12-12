@@ -1,7 +1,8 @@
 package com.midicraft.client.network;
 public final class ModProtocol {
     private ModProtocol() {}
-    public static final byte MOD_VERSION               = 1;
+    /** Must equal the server plugin's PROTOCOL_VERSION. Bump both when packets change. */
+    public static final byte PROTOCOL_VERSION          = 2;
     public static final byte C_HANDSHAKE               = 0x01;
     public static final byte C_REQUEST_SONG            = 0x02;
     // 0x03 retired (legacy single-shot submit); chunked C_SUBMIT_START/CHUNK is used instead
@@ -39,6 +40,11 @@ public final class ModProtocol {
     public static final byte C_ADMIN_REJECT_SF         = 0x23; // admin: reject a pending soundfont
     public static final byte C_SET_PLAYLIST_BLOCK      = 0x24; // change a playlist's icon (owner or admin)
     public static final byte C_PLAYLIST_CREATE         = 0x25; // create a new playlist
+    public static final byte C_ADMIN_RENAME_SONG       = 0x26; // admin: rename a song
+    public static final byte C_ADMIN_SET_AUTHOR        = 0x27; // admin: change who a song is credited to
+    public static final byte C_ADMIN_TOGGLE_SUSTAINED  = 0x28; // admin: toggle sustained notes server-wide
+    public static final byte C_ADMIN_SET_RADIUS        = 0x29; // admin: set the broadcast radius
+    public static final byte C_ADMIN_GET_SETTINGS      = 0x2A; // admin: ask for current settings
     public static final byte S_HANDSHAKE_ACK           = 0x01;
     public static final byte S_SONG_DATA               = 0x02;
     public static final byte S_NOW_PLAYING             = 0x03;
@@ -59,7 +65,8 @@ public final class ModProtocol {
     public static final byte S_LIVE_NOTE               = 0x12; // a nearby performer played a live note
     public static final byte S_ADMIN_PENDING_SF        = 0x13; // list of soundfonts awaiting approval
     public static final byte S_SF_REJECTED             = 0x14; // a pending soundfont we submitted was rejected
-    public static final byte ACTION_LIKE               = 0x01;
+    public static final byte S_ADMIN_SETTINGS          = 0x15; // admin: sustained on/off, broadcast radius, max radius
+    public static final byte ACTION_LIKE               = 0x01; // server still accepts it; the mod uses C_LIKE_SONG
     public static final byte ACTION_SKIP               = 0x02;
     public static final byte ACTION_PAUSE              = 0x03;
     public static final byte ACTION_STOP               = 0x04;

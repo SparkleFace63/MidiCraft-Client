@@ -1,8 +1,6 @@
 package com.midicraft.client;
 
 import com.midicraft.client.audio.CustomSoundManager;
-import com.midicraft.client.editor.LocalMidiManager;
-import com.midicraft.client.editor.UndoHistory;
 import com.midicraft.client.data.SongCache;
 import com.midicraft.client.keybinds.KeyBinds;
 import com.midicraft.client.network.ModChannel;
@@ -25,8 +23,6 @@ public class MidiCraftClientClient implements ClientModInitializer {
     public void onInitializeClient() {
         SongCache.init();
         CustomSoundManager.init();
-        LocalMidiManager.init();
-        UndoHistory.init();
 
         channel = new ModChannel();
         hud     = new NowPlayingHud();

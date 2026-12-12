@@ -15,7 +15,9 @@ public class AddSongToPlaylistScreen extends Screen {
 
     private static final int LIST_Y = 40;
     private static final int ROW_H  = 14;
-    private static final int LIST_W = 480;
+    private static final int LIST_W_MAX = 480;
+    /** Actual list width: shrinks to fit narrow screens (large GUI scale). Set in init(). */
+    private int LIST_W = 480;
     private static final int BG     = 0xCC000000;
     private static final int ROW_E  = 0xFF1A1A2E;
     private static final int ROW_H2 = 0xFF2A2A4E;
@@ -36,6 +38,7 @@ public class AddSongToPlaylistScreen extends Screen {
 
     @Override
     protected void init() {
+        LIST_W = Math.min(LIST_W_MAX, width - 12);
         int lx = (width - LIST_W) / 2;
         searchBox = new EditBox(font, lx, 20, LIST_W - 60, 14, Component.literal("Search"));
         searchBox.setMaxLength(64);
@@ -70,8 +73,8 @@ public class AddSongToPlaylistScreen extends Screen {
             if (hov) hoveredRow = idx;
             g.fill(lx, rowY, lx + LIST_W, rowY + ROW_H, hov ? ROW_H2 : (i%2==0 ? ROW_E : 0xFF16162A));
             int ty = rowY + (ROW_H-7)/2;
-            g.text(font, trunc(s.getName(), 36), lx+4,   ty, WHITE, false);
-            g.text(font, trunc(s.getAuthor(),20), lx+300, ty, GRAY,  false);
+            g.text(font, trunc(s.getName(), 36), lx + sx(4),   ty, WHITE, false);
+            g.text(font, trunc(s.getAuthor(),20), lx + sx(300), ty, GRAY,  false);
         }
         g.text(font, "\u00a77" + filtered.size() + " songs  Click to add", 4, height-10, GRAY, false);
         super.extractRenderState(g, mouseX, mouseY, delta);
@@ -96,5 +99,10 @@ public class AddSongToPlaylistScreen extends Screen {
 
     @Override public void onClose() { minecraft.gui.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
-    private static String trunc(String s, int m) { return s.length()>m ? s.substring(0,m-1)+"\u2026" : s; }
+    private String trunc(String s, int m) {
+        m = Math.max(4, m * LIST_W / LIST_W_MAX); // fewer characters on narrow screens
+        return s.length()>m ? s.substring(0,m-1)+"\u2026" : s; }
+
+    /** Scales a column position designed for the full-width list to the current list width. */
+    private int sx(int x) { return x * LIST_W / LIST_W_MAX; }
 }

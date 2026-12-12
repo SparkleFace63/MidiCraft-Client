@@ -29,15 +29,14 @@ public class SongBrowserScreen extends Screen {
     private static final int DIV_Y     = 62;
     private static final int LIST_Y    = 64;
     private static final int ROW_H     = 14;
-    private static final int LIST_W    = 560;
+    private static final int LIST_W_MAX = 560;
+    /** Actual list width: shrinks to fit narrow screens (large GUI scale). Set in init(). */
+    private int LIST_W = 560;
     private static final int FOOTER_H  = 10;
 
     // ── Colors ────────────────────────────────────────────────────────────────
     private static final int BG        = 0xCC000000;
-    private static final int ROW_EVEN  = 0xFF1A1A2E;
-    private static final int ROW_ODD   = 0xFF14142A;
     private static final int ROW_HOV   = 0xFF2A2A4E;
-    private static final int ROW_NOW   = 0xFF3A2A5E;
     private static final int ACCENT    = 0xFF9966FF;
     private static final int WHITE     = 0xFFFFFFFF;
     private static final int GRAY      = 0xFFAAAAAA;
@@ -61,6 +60,7 @@ public class SongBrowserScreen extends Screen {
 
     @Override
     protected void init() {
+        LIST_W = Math.min(LIST_W_MAX, width - 12);
         int lx = (width - LIST_W) / 2;
         int rx = lx + LIST_W;
         int cx = width / 2;
@@ -69,9 +69,9 @@ public class SongBrowserScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Songs"),
             b -> switchTab(0)).pos(lx, TAB_Y).size(60, TAB_H).build());
         addRenderableWidget(Button.builder(Component.literal("Playlists"),
-            b -> switchTab(1)).pos(lx + 63, TAB_Y).size(65, TAB_H).build());
+            b -> switchTab(1)).pos(lx + sx(63), TAB_Y).size(65, TAB_H).build());
         addRenderableWidget(Button.builder(Component.literal("My Playlists"),
-            b -> switchTab(2)).pos(lx + 131, TAB_Y).size(75, TAB_H).build());
+            b -> switchTab(2)).pos(lx + sx(131), TAB_Y).size(75, TAB_H).build());
 
         // ── Controls row ──────────────────────────────────────────────────────
         searchBox = new EditBox(font, lx, CTRL_Y, 180, CTRL_H, Component.literal("Search"));
@@ -81,7 +81,7 @@ public class SongBrowserScreen extends Screen {
         addRenderableWidget(searchBox);
 
         // ── Row 1: after the search box ───────────────────────────────────────
-        int bx = lx + 184;
+        int bx = lx + sx(184);
 
         addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> {
             if (MidiCraftClientClient.channel != null) {
@@ -223,16 +223,16 @@ public class SongBrowserScreen extends Screen {
         // ── Column headers ────────────────────────────────────────────────────
         if (activeTab == 0) {
             // Headers aligned to match row render positions exactly
-            g.text(font, "\u00a77Name",   lx + 22,  COL_Y, GRAY, false);
-            g.text(font, "\u00a77Author", lx + 225, COL_Y, GRAY, false);
-            g.text(font, "\u00a77Time",   lx + 330, COL_Y, GRAY, false);
-            g.text(font, "\u00a77\u2665",lx + 375, COL_Y, GRAY, false);
-            g.text(font, "\u00a77\u25b6",lx + 425, COL_Y, GRAY, false);
+            g.text(font, "\u00a77Name",   lx + sx(22),  COL_Y, GRAY, false);
+            g.text(font, "\u00a77Author", lx + sx(225), COL_Y, GRAY, false);
+            g.text(font, "\u00a77Time",   lx + sx(330), COL_Y, GRAY, false);
+            g.text(font, "\u00a77\u2665",lx + sx(375), COL_Y, GRAY, false);
+            g.text(font, "\u00a77\u25b6",lx + sx(425), COL_Y, GRAY, false);
         } else {
-            g.text(font, "\u00a77Name",    lx + 4,   COL_Y, GRAY, false);
-            g.text(font, "\u00a77Creator", lx + 240, COL_Y, GRAY, false);
-            g.text(font, "\u00a77Songs",   lx + 390, COL_Y, GRAY, false);
-            g.text(font, "\u00a77\u2665",  lx + 460, COL_Y, GRAY, false);
+            g.text(font, "\u00a77Name",    lx + sx(4),   COL_Y, GRAY, false);
+            g.text(font, "\u00a77Creator", lx + sx(240), COL_Y, GRAY, false);
+            g.text(font, "\u00a77Songs",   lx + sx(390), COL_Y, GRAY, false);
+            g.text(font, "\u00a77\u2665",  lx + sx(460), COL_Y, GRAY, false);
         }
         g.fill(lx, DIV_Y, lx + LIST_W, DIV_Y + 1, DIV);
 
@@ -297,15 +297,15 @@ public class SongBrowserScreen extends Screen {
         g.fill(lx, rowY, lx + LIST_W, rowY + ROW_H, rowBg);
 
         // Item icon
-        g.item(blockToItem(s.getBlock()), lx + 2, rowY);
+        g.item(blockToItem(s.getBlock()), lx + sx(2), rowY);
         // Name, author, duration, likes, plays
-        g.text(font, trunc(s.getName(), 28), lx + 22, ty, playing ? 0xFF55FF55 : 0xFFFFFFFF, false);
-        g.text(font, trunc(s.getAuthor(), 16), lx + 225, ty, 0xFFAAAAAA, false);
+        g.text(font, trunc(s.getName(), 28), lx + sx(22), ty, playing ? 0xFF55FF55 : 0xFFFFFFFF, false);
+        g.text(font, trunc(s.getAuthor(), 16), lx + sx(225), ty, 0xFFAAAAAA, false);
         String dur = fmtMs(MidiCraftClientClient.channel.durationCache
             .getOrDefault(s.getId(), s.getDurationMs()));
-        g.text(font, dur, lx + 330, ty, 0xFFAAAAAA, false);
-        g.text(font, "§c♥ " + s.getLikes(), lx + 375, ty, 0xFFAAAAAA, false);
-        g.text(font, "§7▶ " + s.getPlayCount(), lx + 425, ty, 0xFFAAAAAA, false);
+        g.text(font, dur, lx + sx(330), ty, 0xFFAAAAAA, false);
+        g.text(font, "§c♥ " + s.getLikes(), lx + sx(375), ty, 0xFFAAAAAA, false);
+        g.text(font, "§7▶ " + s.getPlayCount(), lx + sx(425), ty, 0xFFAAAAAA, false);
 
         // Hover: Tracks button (compose/admin only)
         if (hov && (MidiCraftClientClient.channel.canCompose || MidiCraftClientClient.channel.canAdmin)) {
@@ -323,11 +323,11 @@ public class SongBrowserScreen extends Screen {
         int ty = rowY + (ROW_H - 7) / 2;
         g.fill(lx, rowY, lx + LIST_W, rowY + ROW_H,
             hov ? 0xFF2A2A4E : (i%2==0 ? 0xFF1A1A2E : 0xFF16162A));
-        g.item(blockToItem(pl.getBlock()), lx + 2, rowY);
-        g.text(font, trunc(pl.getName(), 28),    lx + 22,  ty, 0xFFFFFFFF, false);
-        g.text(font, trunc(pl.getCreator(), 20), lx + 240, ty, 0xFFAAAAAA, false);
-        g.text(font, pl.getSongCount() + " songs", lx + 390, ty, 0xFFAAAAAA, false);
-        g.text(font, "§c♥ " + pl.getLikes(), lx + 460, ty, 0xFFAAAAAA, false);
+        g.item(blockToItem(pl.getBlock()), lx + sx(2), rowY);
+        g.text(font, trunc(pl.getName(), 28),    lx + sx(22),  ty, 0xFFFFFFFF, false);
+        g.text(font, trunc(pl.getCreator(), 20), lx + sx(240), ty, 0xFFAAAAAA, false);
+        g.text(font, pl.getSongCount() + " songs", lx + sx(390), ty, 0xFFAAAAAA, false);
+        g.text(font, "§c♥ " + pl.getLikes(), lx + sx(460), ty, 0xFFAAAAAA, false);
 
         // Hover: change-icon button for the owner or an admin
         java.util.UUID me = (minecraft != null && minecraft.player != null) ? minecraft.player.getUUID() : null;
@@ -352,7 +352,9 @@ public class SongBrowserScreen extends Screen {
             minecraft.player.sendSystemMessage(net.minecraft.network.chat.Component.literal(text));
     }
 
-    private static String trunc(String s, int max) {
+    private String trunc(String s, int max) {
+        max = Math.max(4, max * LIST_W / LIST_W_MAX); // fewer characters on narrow screens
+       
         return s.length() > max ? s.substring(0, max - 1) + "\u2026" : s;
     }
     private static String fmtMs(long ms) {
@@ -430,4 +432,7 @@ public class SongBrowserScreen extends Screen {
 
     @Override public boolean isPauseScreen() { return false; }
 
+
+    /** Scales a column position designed for the full-width list to the current list width. */
+    private int sx(int x) { return x * LIST_W / LIST_W_MAX; }
 }

@@ -29,8 +29,12 @@ public class ModChannel {
     /** Duration cache: songId → ms, populated after .mid is downloaded and parsed. */
     public final java.util.Map<java.util.UUID, Long> durationCache = new ConcurrentHashMap<>();
     public boolean canCompose  = false;
-    public boolean canEdit    = false;
     public boolean canAdmin   = false;
+    /** Admin settings from the server (S_ADMIN_SETTINGS). */
+    public volatile boolean adminSustained = false;
+    public volatile int adminRadius = 16, adminMaxRadius = 64;
+    /** True once the server told us its plugin speaks a different protocol version. */
+    private boolean versionMismatchShown = false;
 
     // Skip context: track what playlist/source is active for smart skip
     public volatile java.util.UUID currentPlaylistId = null;  // null = playing from global list
@@ -99,7 +103,8 @@ public class ModChannel {
         PayloadTypeRegistry.clientboundPlay().register(MidiPayload.TYPE, MidiPayload.CODEC);
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            connectedToMidiServer = false; canCompose = false; canEdit = false; canAdmin = false;
+            connectedToMidiServer = false; canCompose = false; canAdmin = false;
+            versionMismatchShown = false;
             currentPlaylistId = null;
             songList.clear();
             songListInitialLoad = true;
@@ -175,6 +180,12 @@ public class ModChannel {
                 case ModProtocol.S_ADMIN_PENDING_SF  -> handleAdminPendingSf(in);
                 case ModProtocol.S_SF_REJECTED       -> handleSoundfontRejected(in);
                 case ModProtocol.S_ADMIN_ACK         -> handleAdminAck(in);
+                case ModProtocol.S_ADMIN_SETTINGS    -> {
+                    adminSustained = in.readBoolean();
+                    adminRadius    = in.readInt();
+                    adminMaxRadius = in.readInt();
+                    markDirty();
+                }
                 case ModProtocol.S_SONG_TRACKS       -> handleSongTracks(in);
                 case ModProtocol.S_SUBMISSION_DATA   -> handleSubmissionData(in);
                 case ModProtocol.S_SF_START          -> handleSfStart(in);
@@ -189,8 +200,17 @@ public class ModChannel {
 
     private void handleHandshakeAck(DataInputStream in) throws IOException {
         byte serverVersion = in.readByte();
+        if (serverVersion != ModProtocol.PROTOCOL_VERSION) {
+            // Different packet layout: stay disconnected (music still plays as note blocks).
+            if (!versionMismatchShown) {
+                versionMismatchShown = true;
+                String which = serverVersion < ModProtocol.PROTOCOL_VERSION ? "older" : "newer";
+                showMessage("\u00a76[MidiCraft] This server's MidiCraft plugin is " + which
+                    + " than your mod, so mod features are off here. Use the mod version that matches the server.");
+            }
+            return;
+        }
         canCompose = in.readBoolean();
-        canEdit    = in.readBoolean();
         canAdmin   = in.readBoolean();
         connectedToMidiServer = true;
         showMessage("\u00a7d[MidiCraft] \u00a7aConnected! \u00a77Fetching songs...");
@@ -500,7 +520,7 @@ public class ModChannel {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             DataOutputStream o = new DataOutputStream(b);
             o.writeByte(ModProtocol.C_HANDSHAKE);
-            o.writeByte(ModProtocol.MOD_VERSION);
+            o.writeByte(ModProtocol.PROTOCOL_VERSION);
             send(b.toByteArray());
         } catch (IOException ignored) {}
     }
@@ -1025,6 +1045,44 @@ public class ModChannel {
             byte[] fb = filename.getBytes(StandardCharsets.UTF_8);
             o.writeShort(fb.length); o.write(fb);
             send(b.toByteArray());
+        } catch (IOException ignored) {}
+    }
+
+    public void adminRenameSong(UUID songId, String newName) { sendSongText(ModProtocol.C_ADMIN_RENAME_SONG, songId, newName); }
+    public void adminSetAuthor(UUID songId, String author)   { sendSongText(ModProtocol.C_ADMIN_SET_AUTHOR, songId, author); }
+    public void adminToggleSustained() { sendSimple(ModProtocol.C_ADMIN_TOGGLE_SUSTAINED); }
+    public void adminGetSettings()     { sendSimple(ModProtocol.C_ADMIN_GET_SETTINGS); }
+    public void adminSetRadius(int blocks) {
+        try {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            DataOutputStream o = new DataOutputStream(b);
+            o.writeByte(ModProtocol.C_ADMIN_SET_RADIUS);
+            o.writeInt(blocks);
+            send(b.toByteArray());
+        } catch (IOException ignored) {}
+    }
+
+    private void sendSimple(byte type) {
+        if (!connectedToMidiServer) return;
+        send(new byte[] { type });
+    }
+
+    /** Sends [type][song uuid][utf text], then refreshes the song list once the server has applied it. */
+    private void sendSongText(byte type, UUID songId, String text) {
+        try {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            DataOutputStream o = new DataOutputStream(b);
+            o.writeByte(type);
+            o.writeLong(songId.getMostSignificantBits()); o.writeLong(songId.getLeastSignificantBits());
+            byte[] tb = text.getBytes(StandardCharsets.UTF_8);
+            o.writeShort(tb.length); o.write(tb);
+            send(b.toByteArray());
+            Thread t = new Thread(() -> {
+                try { Thread.sleep(500); } catch (InterruptedException ignored) {}
+                net.minecraft.client.Minecraft.getInstance().execute(() -> { requestSongList(); markDirty(); });
+            }, "MidiCraftAdminRefresh");
+            t.setDaemon(true);
+            t.start();
         } catch (IOException ignored) {}
     }
 

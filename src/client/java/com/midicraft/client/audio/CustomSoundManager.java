@@ -203,7 +203,6 @@ public class CustomSoundManager {
     public static List<String> getSf2Entries()     { return Collections.unmodifiableList(SF2_ENTRIES); }
     public static List<String> getCustomEntries()  { return Collections.unmodifiableList(CUSTOM_ENTRIES); }
     public static Path getSoundfontsDir()          { return SOUNDFONTS_DIR; }
-    public static Path getCustomOggDir()           { return CUSTOM_OGG_DIR; }
 
     public static Path resolveSf2File(String instrumentId) {
         // "sf2:filename.sf2:bank:program" → file
