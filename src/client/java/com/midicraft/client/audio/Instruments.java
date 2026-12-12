@@ -1,0 +1,123 @@
+package com.midicraft.client.audio;
+
+/**
+ * Single source of truth for note-block instrument mapping on the client.
+ *
+ * The GM program numbers here are IDENTICAL to the server's McInstrument
+ * (mcToGm / fromMidiProgram), so an instrument chosen in the editor survives
+ * the full export -> submit -> server-import -> play round-trip exactly,
+ * including the three drum instruments.
+ *
+ * Previously the client had four different, conflicting mapping tables
+ * (MidiExporter, MidiImporter, TrackEditScreen, DirectAudioPlayer); they all
+ * route through here now.
+ */
+public final class Instruments {
+    private Instruments() {}
+
+    /** All 16 note-block instruments, in server McInstrument enum order. */
+    public static final String[] NAMES = {
+        "HARP","BASS","BASS_DRUM","SNARE","HAT","BELL","FLUTE","CHIME",
+        "GUITAR","XYLOPHONE","IRON_XYL","COW_BELL","DIDGERIDOO","BIT","BANJO","PLING"
+    };
+
+    /** Friendly labels, parallel to NAMES. */
+    public static final String[] LABELS = {
+        "Harp","Bass","Bass Drum","Snare","Hi-Hat","Bell","Flute","Chime",
+        "Guitar","Xylophone","Iron Xylophone","Cow Bell","Didgeridoo","Bit","Banjo","Pling"
+    };
+
+    /** McInstrument enum name -> a UNIQUE General MIDI program number. */
+    public static int mcToGm(String inst) {
+        return switch (inst) {
+            case "HARP"       ->   0; // Acoustic Grand Piano
+            case "BASS"       ->  33; // Electric Bass (finger)
+            case "BASS_DRUM"  -> 116; // Taiko Drum
+            case "SNARE"      -> 115; // Woodblock
+            case "HAT"        -> 114; // Steel Drums
+            case "BELL"       ->   9; // Glockenspiel
+            case "FLUTE"      ->  73; // Flute
+            case "CHIME"      ->  14; // Tubular Bells
+            case "GUITAR"     ->  24; // Acoustic Guitar (nylon)
+            case "XYLOPHONE"  ->  13; // Xylophone
+            case "IRON_XYL"   ->  11; // Vibraphone
+            case "COW_BELL"   -> 112; // Tinkle Bell
+            case "DIDGERIDOO" -> 109; // Bag pipe
+            case "BIT"        ->  80; // Lead 1 (square)
+            case "BANJO"      -> 105; // Banjo
+            case "PLING"      ->   6; // Harpsichord
+            default           ->   0;
+        };
+    }
+
+    /**
+     * General MIDI program -> McInstrument enum name.
+     * Exact matches for our own 16 programs first (perfect round-trip), then
+     * GM-family ranges for third-party MIDI files. Mirrors server fromMidiProgram.
+     */
+    public static String gmToMc(int p) {
+        switch (p) {
+            case   0: return "HARP";
+            case  33: return "BASS";
+            case 116: return "BASS_DRUM";
+            case 115: return "SNARE";
+            case 114: return "HAT";
+            case   9: return "BELL";
+            case  73: return "FLUTE";
+            case  14: return "CHIME";
+            case  24: return "GUITAR";
+            case  13: return "XYLOPHONE";
+            case  11: return "IRON_XYL";
+            case 112: return "COW_BELL";
+            case 109: return "DIDGERIDOO";
+            case  80: return "BIT";
+            case 105: return "BANJO";
+            case   6: return "PLING";
+            default:  break;
+        }
+        if (p <=  7) return "HARP";       // Piano
+        if (p <= 15) return "XYLOPHONE";  // Chromatic percussion
+        if (p <= 23) return "BELL";       // Organ
+        if (p <= 31) return "GUITAR";     // Guitar
+        if (p <= 39) return "BASS";       // Bass
+        if (p <= 47) return "COW_BELL";   // Strings
+        if (p <= 55) return "BANJO";      // Ensemble
+        if (p <= 63) return "IRON_XYL";   // Brass
+        if (p <= 71) return "FLUTE";      // Reed
+        if (p <= 79) return "FLUTE";      // Pipe
+        if (p <= 87) return "BIT";        // Synth lead
+        if (p <= 95) return "DIDGERIDOO"; // Synth pad
+        if (p <= 103) return "CHIME";     // Synth FX
+        if (p <= 111) return "DIDGERIDOO";// Ethnic
+        return "PLING";                   // Percussive / SFX
+    }
+
+    /** McInstrument enum name -> note-block sound event id. */
+    public static String mcToSoundPath(String inst) {
+        return "minecraft:block.note_block." + switch (inst) {
+            case "HARP"       -> "harp";
+            case "BASS"       -> "bass";
+            case "BASS_DRUM"  -> "basedrum";
+            case "SNARE"      -> "snare";
+            case "HAT"        -> "hat";
+            case "BELL"       -> "bell";
+            case "FLUTE"      -> "flute";
+            case "CHIME"      -> "chime";
+            case "GUITAR"     -> "guitar";
+            case "XYLOPHONE"  -> "xylophone";
+            case "IRON_XYL"   -> "iron_xylophone";
+            case "COW_BELL"   -> "cow_bell";
+            case "DIDGERIDOO" -> "didgeridoo";
+            case "BIT"        -> "bit";
+            case "BANJO"      -> "banjo";
+            case "PLING"      -> "pling";
+            default           -> "harp";
+        };
+    }
+
+    /** GM program (+ channel) -> note-block sound event id (used for raw MIDI playback). */
+    public static String gmToSoundPath(int program, int channel) {
+        if (channel == 9) return "minecraft:block.note_block.hat"; // GM percussion channel
+        return mcToSoundPath(gmToMc(program));
+    }
+}

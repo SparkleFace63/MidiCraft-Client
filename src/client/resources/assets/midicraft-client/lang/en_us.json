@@ -1,0 +1,11 @@
+{
+  "key.category.midicraft": "MidiCraft",
+  "key.category.midicraft.keybindings": "MidiCraft",
+  "key.midicraft.open_browser": "Open Song Browser",
+  "key.midicraft.open_editor": "Open Editor",
+  "key.midicraft.like": "Like Current Song",
+  "key.midicraft.pause": "Pause / Resume",
+  "key.midicraft.stop": "Stop Playback",
+  "key.midicraft.skip": "Skip Song",
+  "key.midicraft.live_play": "Open Live Play (MIDI Keyboard)"
+}
