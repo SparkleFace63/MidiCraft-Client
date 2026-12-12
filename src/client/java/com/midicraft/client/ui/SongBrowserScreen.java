@@ -69,19 +69,21 @@ public class SongBrowserScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Songs"),
             b -> switchTab(0)).pos(lx, TAB_Y).size(60, TAB_H).build());
         addRenderableWidget(Button.builder(Component.literal("Playlists"),
-            b -> switchTab(1)).pos(lx + sx(63), TAB_Y).size(65, TAB_H).build());
+            b -> switchTab(1)).pos(lx + 63, TAB_Y).size(65, TAB_H).build());
         addRenderableWidget(Button.builder(Component.literal("My Playlists"),
-            b -> switchTab(2)).pos(lx + sx(131), TAB_Y).size(75, TAB_H).build());
+            b -> switchTab(2)).pos(lx + 131, TAB_Y).size(75, TAB_H).build());
 
         // ── Controls row ──────────────────────────────────────────────────────
-        searchBox = new EditBox(font, lx, CTRL_Y, 180, CTRL_H, Component.literal("Search"));
+        // Search box gives up width first so row 1 (Refresh, Octave, Autoplay) always fits.
+        int searchW = Math.max(90, Math.min(180, LIST_W - 262));
+        searchBox = new EditBox(font, lx, CTRL_Y, searchW, CTRL_H, Component.literal("Search"));
         searchBox.setMaxLength(64);
         searchBox.setResponder(q -> { scrollOffset = 0; rebuildFiltered(); });
         searchBox.setSuggestion("Search\u2026");
         addRenderableWidget(searchBox);
 
         // ── Row 1: after the search box ───────────────────────────────────────
-        int bx = lx + sx(184);
+        int bx = lx + searchW + 4;
 
         addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> {
             if (MidiCraftClientClient.channel != null) {
@@ -111,13 +113,6 @@ public class SongBrowserScreen extends Screen {
           + "from the playlist you're playing, or from all songs if none."
         ))).pos(bx, CTRL_Y).size(104, CTRL_H).build());
 
-        bx += 107;
-
-        addRenderableWidget(Button.builder(Component.literal("+ New Playlist"),
-            b -> minecraft.gui.setScreen(new CreatePlaylistScreen(this)))
-            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                "Create a new playlist. It'll appear under \"My Playlists\".")))
-            .pos(bx, CTRL_Y).size(104, CTRL_H).build());
 
         // ── Row 2: anchored at the list's left edge ───────────────────────────
         int bx2 = lx;
@@ -157,6 +152,14 @@ public class SongBrowserScreen extends Screen {
         }).pos(bx2, CTRL_Y2).size(44, CTRL_H).build());
 
         bx2 += 47;
+
+        addRenderableWidget(Button.builder(Component.literal("+ New Playlist"),
+            b -> minecraft.gui.setScreen(new CreatePlaylistScreen(this)))
+            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "Create a new playlist. It'll appear under \"My Playlists\".")))
+            .pos(bx2, CTRL_Y2).size(84, CTRL_H).build());
+
+        bx2 += 87;
 
         // Admin button — only shown if player has admin permission
         if (MidiCraftClientClient.channel != null && MidiCraftClientClient.channel.canAdmin) {

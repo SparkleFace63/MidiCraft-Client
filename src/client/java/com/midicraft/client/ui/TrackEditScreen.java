@@ -144,7 +144,7 @@ public class TrackEditScreen extends Screen {
 
     @Override
     protected void init() {
-        LIST_W = Math.min(LIST_W_MAX, width - 12);
+        LIST_W = Math.min(LIST_W_MAX, width - 52); // room for the scroll arrows on the right
         int lx = (width - LIST_W) / 2;
 
         addRenderableWidget(Button.builder(Component.literal("▲"),
