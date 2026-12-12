@@ -43,3 +43,6 @@ gradlew build -Pminecraft_version=26.3 -Pminecraft_dep=~26.3 -Ploader_version=0.
 
 ## License
 [MIT](LICENSE) © SparkleFace63
+
+## Credits
+Built by SparkleFace63 with help from Claude (Anthropic's AI).
