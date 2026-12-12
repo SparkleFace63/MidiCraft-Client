@@ -3,7 +3,8 @@ plugins {
 	id 'maven-publish'
 }
 
-version = project.mod_version
+// Jar name carries the Minecraft version, e.g. midicraft-client-1.1.0+mc26.3.jar
+version = "${project.mod_version}+mc${project.minecraft_version}"
 group = project.maven_group
 
 base {
@@ -37,14 +38,31 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	
+
+	// The "Choose File" dialog uses LWJGL's TinyFileDialogs. Minecraft 26.2 ships it;
+	// 26.3+ doesn't, so for those builds set tinyfd_version (to the game's LWJGL version)
+	// and the library + its natives are bundled inside the mod jar.
+	def tinyfd = project.findProperty("tinyfd_version")?.toString()?.trim()
+	if (tinyfd) {
+		implementation "org.lwjgl:lwjgl-tinyfd:${tinyfd}"
+		include "org.lwjgl:lwjgl-tinyfd:${tinyfd}"
+		["natives-windows", "natives-windows-arm64", "natives-linux", "natives-linux-arm64",
+		 "natives-macos", "natives-macos-arm64"].each { c ->
+			runtimeOnly "org.lwjgl:lwjgl-tinyfd:${tinyfd}:${c}"
+			include "org.lwjgl:lwjgl-tinyfd:${tinyfd}:${c}"
+		}
+	}
 }
 
 processResources {
-	inputs.property "version", project.version
+	inputs.property "version", project.mod_version
+	inputs.property "minecraft_dep", project.minecraft_dep
+	inputs.property "loader_version", project.loader_version
 
 	filesMatching("fabric.mod.json") {
-		expand "version": inputs.properties.version
+		expand "version": inputs.properties.version,
+			"minecraft_dep": inputs.properties.minecraft_dep,
+			"loader_version": inputs.properties.loader_version
 	}
 }
 

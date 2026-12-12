@@ -144,8 +144,6 @@ public class AdminPanelScreen extends Screen {
         sustainedButton.visible = settings;
         radiusBox.setVisible(settings);
         radiusSetButton.visible = settings;
-        if (settings && radiusBox.getValue().isEmpty())
-            radiusBox.setValue(String.valueOf(MidiCraftClientClient.channel.adminRadius));
     }
 
     private void loadSubmissions() {
@@ -260,8 +258,15 @@ public class AdminPanelScreen extends Screen {
 
     // ── Settings tab ──────────────────────────────────────────────────────────
 
+    private int shownRadius = -1; // last server radius copied into the box
+
     private void renderSettings(GuiGraphicsExtractor g, int lx) {
         var ch = MidiCraftClientClient.channel;
+        // Follow the server's value unless the admin is typing in the box
+        if (ch.adminRadius != shownRadius && !radiusBox.isFocused()) {
+            shownRadius = ch.adminRadius;
+            radiusBox.setValue(String.valueOf(shownRadius));
+        }
         int sy = LIST_Y + 6;
         g.fill(lx, sy - 4, lx + LIST_W, sy + 48, 0xFF16162A);
         g.text(font, "Sustained notes: " + (ch.adminSustained ? "\u00a7aON" : "\u00a7cOFF"),

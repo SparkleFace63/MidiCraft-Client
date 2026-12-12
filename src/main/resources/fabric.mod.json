@@ -3,7 +3,7 @@
   "id": "midicraft-client",
   "version": "${version}",
   "name": "MidiCraft Client",
-  "description": "Client-side companion mod for the MidiCraft server plugin. Enables client-side MIDI playback, song browser UI, keybinds, and piano roll editor.",
+  "description": "Client-side companion mod for the MidiCraft server plugin. Adds soundfont playback, a song browser with playlists, a track editor, song submission, live play from a MIDI keyboard, and an admin panel.",
   "authors": [ "SparkleFace63" ],
   "license": "MIT",
   "icon": "assets/midicraft-client/icon.png",
@@ -24,8 +24,8 @@
     }
   ],
   "depends": {
-    "fabricloader": ">=0.19.3",
-    "minecraft": "~26.2",
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_dep}",
     "java": ">=25",
     "fabric-api": "*"
   }

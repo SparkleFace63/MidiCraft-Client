@@ -1,0 +1,14 @@
+# Changelog
+
+## 1.1.0
+**Needs the MidiCraft plugin 1.1.x on the server.** On an older or newer plugin, the mod says so in chat and turns its features off.
+
+- Builds for Minecraft 26.2 and 26.3 (one jar per version, e.g. `midicraft-client-1.1.0+mc26.3.jar`).
+- Removed the piano-roll composer and its key.
+- Admin panel: new Settings tab (sustained notes, broadcast radius) and an Edit button per song (name and credited author).
+- Menus fit smaller windows and large GUI scales: lists, columns and button rows shrink instead of running off-screen.
+- Fixed scrolling in the admin panel's Soundfonts tab.
+- License changed to MIT.
+
+## 1.0.0
+- First release (Minecraft 26.2).
