@@ -424,7 +424,7 @@ public class AdminPanelScreen extends Screen {
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean bl) {
         if (super.mouseClicked(event, bl)) return true;
-        if (event.button() != 0) return false;
+        if (event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return false;
 
         // Any click clears a pending "Sure?" arm; destructive buttons re-arm below.
         final String armed = armedConfirm;

@@ -65,7 +65,8 @@ public class SongInfoEditScreen extends Screen {
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         int key = event.key();
-        if (key == 257 || key == 335) { save(); return true; } // Enter / numpad Enter
+        if (key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN
+                || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) { save(); return true; } // Enter / numpad Enter
         return super.keyPressed(event);
     }
 

@@ -205,7 +205,7 @@ public class PlaylistDetailScreen extends Screen {
         int rx  = lx + LIST_W - 58;
         int rowY = LIST_Y + (hoveredRow - scrollOffset) * ROW_H;
 
-        if (event.button() == 0) {
+        if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
             // Check remove button
             if (event.x() >= rx && event.x() <= rx + 58
                     && event.y() >= rowY && event.y() <= rowY + ROW_H) {
@@ -220,7 +220,7 @@ public class PlaylistDetailScreen extends Screen {
                 song.author(), System.currentTimeMillis());
             return true;
         }
-        if (event.button() == 1) {
+        if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {
             // Right-click = like/unlike
             MidiCraftClientClient.channel.likeSong(song.id());
             // Re-fetch detail to update like counts

@@ -29,6 +29,13 @@ loom {
 		}
 	}
 
+	// `gradlew runClient` starts a dev game (offline name MidiTester) and joins the
+	// local test server on port 25571.
+	runs {
+		client {
+			programArgs "--username", "MidiTester", "--quickPlayMultiplayer", "localhost:25571"
+		}
+	}
 }
 
 dependencies {

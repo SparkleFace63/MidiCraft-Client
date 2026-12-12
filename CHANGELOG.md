@@ -8,6 +8,7 @@
 - Admin panel: new Settings tab (sustained notes, broadcast radius) and an Edit button per song (name and credited author).
 - Menus fit smaller windows and large GUI scales: lists, columns and button rows shrink instead of running off-screen.
 - Fixed scrolling in the admin panel's Soundfonts tab.
+- Fixed clicks and keys on 26.3: Minecraft 26.3 renumbered mouse buttons and keys (it moved from GLFW to SDL), so left-click liked a song instead of playing it and Enter didn't confirm dialogs. The mod now uses the game's own button and key names.
 - License changed to MIT.
 
 ## 1.0.0

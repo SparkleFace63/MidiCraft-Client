@@ -378,14 +378,14 @@ public class SongBrowserScreen extends Screen {
         if (activeTab == 0 && hoveredRow < filteredSongs.size()) {
             ClientSong song = filteredSongs.get(hoveredRow);
 
-            if (event.button() == 1) {
+            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {
                 // Right-click = like/unlike
                 if (MidiCraftClientClient.channel.connectedToMidiServer)
                     MidiCraftClientClient.channel.likeSong(song.getId());
                 return true;
             }
 
-            if (event.button() == 0) {
+            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
                 // Check if Tracks button was clicked (compose/admin only)
                 if ((MidiCraftClientClient.channel.canCompose || MidiCraftClientClient.channel.canAdmin)
                         && event.x() >= lx + LIST_W - 50 && event.x() <= lx + LIST_W) {
@@ -406,7 +406,7 @@ public class SongBrowserScreen extends Screen {
                 ? filteredPublic.get(hoveredRow)
                 : filteredMine.get(hoveredRow);
 
-            if (event.button() == 0) {
+            if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) {
                 java.util.UUID me = (minecraft != null && minecraft.player != null) ? minecraft.player.getUUID() : null;
                 boolean canEdit = pl.getAuthorUuid() != null
                     && ((me != null && pl.getAuthorUuid().equals(me)) || MidiCraftClientClient.channel.canAdmin);

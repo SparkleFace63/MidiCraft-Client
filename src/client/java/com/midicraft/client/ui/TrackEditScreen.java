@@ -420,7 +420,7 @@ public class TrackEditScreen extends Screen {
         if (hovRow<0 || hovRow>=tracks.size()) return false;
         TrackRow t = tracks.get(hovRow);
 
-        if (event.button()==1) {
+        if (event.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT) {
             // Right-click instrument area = reset override
             if (ex>=lx + sx(C_INST) && ex<lx + sx(C_INST_E)) {
                 CustomSoundManager.clearOverride(t.id.toString());
@@ -429,7 +429,7 @@ public class TrackEditScreen extends Screen {
             }
         }
 
-        if (event.button()!=0) return false;
+        if (event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return false;
 
         // Preview
         if (ex>=lx + sx(C_PREV) && ex<lx + sx(C_PREV_E)) {
