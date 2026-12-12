@@ -14,6 +14,7 @@
 - Playback starts from the right place even if your PC clock differs from the server's.
 - Instruments play at the right octave: bass and didgeridoo were two octaves too low and bells, chimes and xylophone two octaves too high.
 - Notes play exactly on time, instead of waiting for the next frame; a stutter in the game no longer drops notes or makes the song jump ahead.
+- Track editor: octave ▼/▲ buttons on each track beside the semitone −/+, up to 3 octaves either way. Longer track names are shown.
 - Fixed clicks and keys on 26.3: Minecraft 26.3 renumbered mouse buttons and keys (it moved from GLFW to SDL), so left-click liked a song instead of playing it and Enter didn't confirm dialogs. The mod now uses the game's own button and key names.
 - License changed to MIT.
 

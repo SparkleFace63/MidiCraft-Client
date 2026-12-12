@@ -27,24 +27,30 @@ public class TrackEditScreen extends Screen {
     // Column x positions (relative to lx)
     private static final int C_NAME    = 0;    // track name
     private static final int C_INST    = 121;  // instrument button start
-    private static final int C_INST_E  = 261;  // instrument button end
-    private static final int C_PREV    = 263;  // preview button
-    private static final int C_PREV_E  = 281;
-    private static final int C_VOLD    = 285;  // volume -
-    private static final int C_VOLD_E  = 303;
-    private static final int C_VOLV    = 305;  // volume value
-    private static final int C_VOLV_E  = 333;
-    private static final int C_VOLU    = 335;  // volume +
-    private static final int C_VOLU_E  = 353;
-    private static final int C_MUTE    = 357;  // mute toggle
-    private static final int C_MUTE_E  = 417;
-    private static final int C_TRAND   = 421;  // transpose -
-    private static final int C_TRAND_E = 439;
-    private static final int C_TRANV   = 441;  // transpose value
-    private static final int C_TRANV_E = 469;
-    private static final int C_TRANU   = 471;  // transpose +
-    private static final int C_TRANU_E = 489;
-    private static final int C_NOTES   = 493;  // note count
+    private static final int C_INST_E  = 231;  // instrument button end
+    private static final int C_PREV    = 233;  // preview button
+    private static final int C_PREV_E  = 251;
+    private static final int C_VOLD    = 255;  // volume -
+    private static final int C_VOLD_E  = 273;
+    private static final int C_VOLV    = 275;  // volume value
+    private static final int C_VOLV_E  = 303;
+    private static final int C_VOLU    = 305;  // volume +
+    private static final int C_VOLU_E  = 323;
+    private static final int C_MUTE    = 327;  // mute toggle
+    private static final int C_MUTE_E  = 387;
+    private static final int C_OCTD    = 391;  // octave down
+    private static final int C_OCTD_E  = 409;
+    private static final int C_TRAND   = 411;  // transpose - (1 semitone)
+    private static final int C_TRAND_E = 429;
+    private static final int C_TRANV   = 431;  // transpose value
+    private static final int C_TRANV_E = 463;
+    private static final int C_TRANU   = 465;  // transpose + (1 semitone)
+    private static final int C_TRANU_E = 483;
+    private static final int C_OCTU    = 485;  // octave up
+    private static final int C_OCTU_E  = 503;
+    private static final int C_NOTES   = 509;  // note count
+    /** Furthest a track can be shifted: 3 octaves either way. */
+    private static final int MAX_SHIFT = 36;
 
     private static final int LIST_W_MAX = 550;
     /** Actual list width: shrinks to fit narrow screens (large GUI scale). Set in init(). */
@@ -267,7 +273,7 @@ public class TrackEditScreen extends Screen {
         g.text(font,"\u00a77\u25b6",   lx + sx(C_PREV),    cy, GRAY,false);
         g.text(font,"\u00a77Vol",      lx + sx(C_VOLD),    cy, GRAY,false);
         g.text(font,"\u00a77Mute",     lx + sx(C_MUTE),    cy, GRAY,false);
-        g.text(font,"\u00a77Transp.",  lx + sx(C_TRAND),   cy, GRAY,false);
+        g.text(font,"\u00a77Octave / Pitch", lx + sx(C_OCTD), cy, GRAY,false);
         g.text(font,"\u00a77Notes",    lx + sx(C_NOTES),   cy, GRAY,false);
         g.fill(lx, LIST_Y-1, lx+LIST_W, LIST_Y, 0x44FFFFFF);
 
@@ -288,7 +294,7 @@ public class TrackEditScreen extends Screen {
 
             // Track name
             int nameColor = t.virtual ? 0xFFAA88FF : (t.muted ? GRAY : WHITE);
-            g.text(font, trunc(t.name,13), lx + sx(C_NAME)+2, ty, nameColor, false);
+            g.text(font, trunc(t.name,18), lx + sx(C_NAME)+2, ty, nameColor, false);
 
             // Instrument
             String instLabel = CustomSoundManager.isCustom(eff)
@@ -314,10 +320,14 @@ public class TrackEditScreen extends Screen {
             g.centeredText(font, t.muted?"\u00a7cMuted":"\u00a7aActive",
                 lx + sx(C_MUTE)+(sx(C_MUTE_E)-sx(C_MUTE))/2, ty, WHITE);
 
-            // Transpose - [±Xst] +
+            // Octave ▼ | Transpose - [value] + | Octave ▲
+            g.fill(lx + sx(C_OCTD), rowY+1, lx + sx(C_OCTD_E), rowY+ROW_H-1, 0xFF3A1A1A);
+            g.centeredText(font,"\u00a7c\u25bc",lx + sx(C_OCTD)+(sx(C_OCTD_E)-sx(C_OCTD))/2,ty,RED);
+            g.fill(lx + sx(C_OCTU), rowY+1, lx + sx(C_OCTU_E), rowY+ROW_H-1, 0xFF1A3A1A);
+            g.centeredText(font,"\u00a7a\u25b2",lx + sx(C_OCTU)+(sx(C_OCTU_E)-sx(C_OCTU))/2,ty,GREEN);
             g.fill(lx + sx(C_TRAND), rowY+1, lx + sx(C_TRAND_E), rowY+ROW_H-1, 0xFF2A1A1A);
             g.centeredText(font,"\u00a7c\u2212",lx + sx(C_TRAND)+(sx(C_TRAND_E)-sx(C_TRAND))/2,ty,RED);
-            String ts = (t.transpose>=0?"+":"")+t.transpose+"st";
+            String ts = shiftLabel(t.transpose);
             g.centeredText(font,"\u00a77"+ts,lx + sx(C_TRANV)+(sx(C_TRANV_E)-sx(C_TRANV))/2,ty,WHITE);
             g.fill(lx + sx(C_TRANU), rowY+1, lx + sx(C_TRANU_E), rowY+ROW_H-1, 0xFF1A2A1A);
             g.centeredText(font,"\u00a7a+",lx + sx(C_TRANU)+(sx(C_TRANU_E)-sx(C_TRANU))/2,ty,GREEN);
@@ -457,15 +467,14 @@ public class TrackEditScreen extends Screen {
             if (isAdmin && !t.virtual) MidiCraftClientClient.channel.setTrackMuted(t.id,t.muted);
             updateChannelMap(t); return true;
         }
-        // Transpose -
-        if (ex>=lx + sx(C_TRAND) && ex<lx + sx(C_TRAND_E)) {
-            t.transpose=Math.max(-12,t.transpose-1);
-            if (isAdmin && !t.virtual) MidiCraftClientClient.channel.setTrackTranspose(t.id,t.transpose);
-            updateChannelMap(t); return true;
-        }
-        // Transpose +
-        if (ex>=lx + sx(C_TRANU) && ex<lx + sx(C_TRANU_E)) {
-            t.transpose=Math.min(12,t.transpose+1);
+        // Octave down / semitone down / semitone up / octave up
+        int step = 0;
+        if      (ex>=lx + sx(C_OCTD)  && ex<lx + sx(C_OCTD_E))  step = -12;
+        else if (ex>=lx + sx(C_TRAND) && ex<lx + sx(C_TRAND_E)) step = -1;
+        else if (ex>=lx + sx(C_TRANU) && ex<lx + sx(C_TRANU_E)) step = 1;
+        else if (ex>=lx + sx(C_OCTU)  && ex<lx + sx(C_OCTU_E))  step = 12;
+        if (step != 0) {
+            t.transpose = Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, t.transpose + step));
             if (isAdmin && !t.virtual) MidiCraftClientClient.channel.setTrackTranspose(t.id,t.transpose);
             updateChannelMap(t); return true;
         }
@@ -583,5 +592,14 @@ public class TrackEditScreen extends Screen {
     }
 
     /** Scales a column position designed for the full-width list to the current list width. */
+    /** "+5st", "+1oct", "-2oct+3st"... */
+    private static String shiftLabel(int st) {
+        if (st == 0) return "0st";
+        int oct = st / 12, rest = st % 12;
+        if (oct == 0) return (st > 0 ? "+" : "") + st + "st";
+        String s = (oct > 0 ? "+" : "") + oct + "oct";
+        return rest == 0 ? s : s + (rest > 0 ? "+" : "") + rest;
+    }
+
     private int sx(int x) { return x * LIST_W / LIST_W_MAX; }
 }
